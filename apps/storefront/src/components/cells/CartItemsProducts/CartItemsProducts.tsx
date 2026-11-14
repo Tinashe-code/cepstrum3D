@@ -131,25 +131,13 @@ export const CartItemsProducts = ({
                 <div className="mt-4 flex items-center gap-2 lg:mt-0 lg:block lg:text-right">
                   <p className="label-lg" data-testid="cart-item-price">{total}</p>
                   {(() => {
-                    // Price worked out by the server: quantity ranges ("4+: $9 each")
-                    // and/or a limited sale ("1 left at the sale price").
-                    const m = (product.metadata ?? {}) as { quantity_price?: number; regular_unit_price?: number; sale_units?: number; sale_price?: number };
-                    const money = (n: number) => convertToLocale({ amount: n, currency_code });
+                    // Quantity price applied by the server ("4+: $9 each").
+                    const m = (product.metadata ?? {}) as { quantity_price?: number; regular_unit_price?: number };
                     const each = Number(m.quantity_price) || 0;
-                    const saleUnits = Number(m.sale_units) || 0;
-                    const rest = product.quantity - saleUnits;
-                    if (saleUnits && rest > 0) {
-                      return (
-                        <p className="text-[13px] font-bold text-[#15803d]" data-testid="cart-item-quantity-price">
-                          {saleUnits} at the sale price {money(Number(m.sale_price))} · {rest} at {money(each)}
-                          {saleUnits === 1 ? " (only 1 left on sale)" : ` (only ${saleUnits} left on sale)`}
-                        </p>
-                      );
-                    }
-                    const saved = ((Number(m.regular_unit_price) || 0) - (saleUnits ? Number(m.sale_price) : each)) * product.quantity;
+                    const saved = ((Number(m.regular_unit_price) || 0) - each) * product.quantity;
                     return each && saved > 0.004 ? (
                       <p className="text-[13px] font-bold text-[#15803d]" data-testid="cart-item-quantity-price">
-                        {money(saleUnits ? Number(m.sale_price) : each)} each · you save {money(saved)}
+                        {convertToLocale({ amount: each, currency_code })} each · you save {convertToLocale({ amount: saved, currency_code })}
                       </p>
                     ) : null;
                   })()}

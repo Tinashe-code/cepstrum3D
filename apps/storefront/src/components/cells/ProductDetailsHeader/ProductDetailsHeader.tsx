@@ -22,7 +22,6 @@ import { toast } from "@/lib/helpers/toast"
 import { useCartContext } from "@/components/providers"
 import { isProductPayOnDelivery } from "@/lib/helpers/pay-on-delivery"
 import { QuantityPricing } from "@/components/molecules/QuantityPricing/QuantityPricing"
-import { DeliveryEstimate } from "@/components/molecules/DeliveryEstimate/DeliveryEstimate"
 import { priceTable, readQuantityRanges, unitPriceFor } from "@/lib/helpers/quantity-prices"
 
 const optionsAsKeymap = (
