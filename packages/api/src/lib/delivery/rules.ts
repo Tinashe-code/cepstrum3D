@@ -1,5 +1,6 @@
 import { normaliseCity } from "./geo";
 import { DeliverySettings, parseCities } from "./settings";
+import type { DeliveryTime } from "./timeline";
 
 /**
  * Free-delivery rule on a product, set by the admin in the product's Metadata:
@@ -51,6 +52,8 @@ export type LegItem = {
   title: string;
   quantity: number;
   rule: FreeDeliveryRule | null;
+  /** The listing's own delivery time, if the vendor set one (see ./timeline.ts). */
+  delivery_time?: DeliveryTime | null;
 };
 
 /**

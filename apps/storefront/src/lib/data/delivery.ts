@@ -12,7 +12,14 @@ export type DeliverySettings = {
   free_min_order: number;
   free_order_cities: string[];
   free_order_label: string;
+  out_of_city_fee?: number;
+  local_days?: number;
+  other_days?: number;
+  cutoff?: string;
 };
+
+/** Estimated arrival: date YYYY-MM-DD, label "today" / "tomorrow" / "Wed 18 Nov". */
+export type DeliveryEstimate = { days: number; date: string; label: string; days_label: string };
 
 export type VendorDeliveryQuote = {
   seller_id: string;
@@ -23,6 +30,10 @@ export type VendorDeliveryQuote = {
   free_reason?: string;
   km?: number;
   estimated?: boolean;
+  /** Customer is in another town: flat bus fee. */
+  out_of_city?: boolean;
+  notice?: string;
+  estimate?: DeliveryEstimate;
   error?: string;
 };
 
@@ -32,7 +43,33 @@ export type DeliveryQuote = {
   goods_total: number;
   free_order: { label: string; min_order: number; cities: string[]; remaining: number | null };
   rate: { base_fee: number; per_km: number; min_fee: number };
+  out_of_city_fee?: number;
+  cutoff?: string;
 };
+
+export type ListingDeliveryTimes = {
+  vendor_city: string;
+  local: DeliveryEstimate;
+  other: DeliveryEstimate;
+  out_of_city_fee: number;
+  cutoff: string;
+};
+
+/** Estimated delivery per listing (vendor's city and other towns), for the product page. */
+export async function getDeliveryTimes(offerIds: string[]): Promise<Record<string, ListingDeliveryTimes>> {
+  const ids = offerIds.filter(Boolean);
+  if (!ids.length) return {};
+  try {
+    const res = await fetch(`${BACKEND}/store/delivery/times?offer_id=${encodeURIComponent(ids.join(','))}`, {
+      headers: { 'x-publishable-api-key': KEY },
+      cache: 'no-store',
+    });
+    if (!res.ok) return {};
+    return ((await res.json()) as { delivery_times?: Record<string, ListingDeliveryTimes> }).delivery_times ?? {};
+  } catch {
+    return {};
+  }
+}
 
 /** Platform delivery rate and the store-wide free-delivery threshold (cached for 5 minutes). */
 export async function getDeliverySettings(): Promise<DeliverySettings | null> {

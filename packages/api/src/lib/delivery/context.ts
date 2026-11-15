@@ -1,6 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { LegItem, readFreeDeliveryRule } from "./rules";
+import { readDeliveryTime } from "./timeline";
 
 /**
  * Everything the delivery price needs that the fulfillment provider can't look
@@ -22,7 +23,7 @@ type CartRow = {
     product_id: string;
     product_title?: string;
     product?: { metadata?: Record<string, unknown> | null } | null;
-    offer?: { seller_id?: string } | null;
+    offer?: { seller_id?: string; metadata?: Record<string, unknown> | null } | null;
   }[];
 };
 
@@ -38,6 +39,7 @@ export async function buildDeliveryContext(container: MedusaContainer, cartId: s
       "items.product_title",
       "items.product.metadata",
       "items.offer.seller_id",
+      "items.offer.metadata",
     ],
     filters: { id: cartId },
   });
@@ -65,6 +67,7 @@ export async function buildDeliveryContext(container: MedusaContainer, cartId: s
           title: i.product_title ?? "",
           quantity: Number(i.quantity),
           rule: readFreeDeliveryRule(i.product?.metadata),
+          delivery_time: readDeliveryTime(i.offer?.metadata),
         })),
     };
   }

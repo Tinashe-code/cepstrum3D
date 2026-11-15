@@ -11,7 +11,23 @@ export const config: RouteConfig = {
   icon: TruckFast,
 }
 
-type Values = { freeMinOrder: number; freeOrderCities: string[] }
+type Values = {
+  freeMinOrder: number
+  freeOrderCities: string[]
+  outOfCityFee: number
+  sameCityKm: number
+  localDays: number
+  otherDays: number
+  cutoff: string
+}
+type Extra = { outOfCityFee: string; sameCityKm: string; localDays: string; otherDays: string; cutoff: string }
+const EXTRA_FIELDS: { key: keyof Extra; label: string; hint: string; type?: string }[] = [
+  { key: "outOfCityFee", label: "Delivery to other towns, by bus (USD)", hint: "Flat fee when the customer is in another town from the vendor. Distance isn't charged." },
+  { key: "sameCityKm", label: "Same city within (km)", hint: "Towns closer than this to the vendor's town count as the same city (e.g. Chitungwiza for Harare)." },
+  { key: "localDays", label: "Default delivery in the vendor's city (working days)", hint: "0 = same day. Vendors can change this for their store or a listing." },
+  { key: "otherDays", label: "Default delivery to other towns (working days)", hint: "Weekends don't count. Shown to customers as an estimate." },
+  { key: "cutoff", label: "Order cut-off time (Harare)", hint: "Orders after this time, or at the weekend, count from the next working day.", type: "time" },
+]
 type State = { current: Values; defaults: Values; overrides: Partial<Values>; label: string }
 
 const api = () => `${__BACKEND_URL__}/admin/delivery-settings`
@@ -25,12 +41,20 @@ const DeliveryPage = () => {
   const [state, setState] = useState<State | null>(null)
   const [amount, setAmount] = useState("")
   const [towns, setTowns] = useState("")
+  const [extra, setExtra] = useState<Extra>({ outOfCityFee: "", sameCityKm: "", localDays: "", otherDays: "", cutoff: "" })
   const [saving, setSaving] = useState(false)
 
   const apply = (s: State) => {
     setState(s)
     setAmount(String(s.current.freeMinOrder))
     setTowns(s.current.freeOrderCities.join(", "))
+    setExtra({
+      outOfCityFee: String(s.current.outOfCityFee ?? ""),
+      sameCityKm: String(s.current.sameCityKm ?? ""),
+      localDays: String(s.current.localDays ?? ""),
+      otherDays: String(s.current.otherDays ?? ""),
+      cutoff: s.current.cutoff ?? "12:00",
+    })
   }
 
   useEffect(() => {
@@ -57,6 +81,11 @@ const DeliveryPage = () => {
             : {
                 freeMinOrder: n,
                 freeOrderCities: towns.split(",").map((t) => t.trim()).filter(Boolean),
+                outOfCityFee: extra.outOfCityFee,
+                sameCityKm: extra.sameCityKm,
+                localDays: extra.localDays,
+                otherDays: extra.otherDays,
+                cutoff: extra.cutoff,
               }
         ),
       })
@@ -76,7 +105,8 @@ const DeliveryPage = () => {
       <div className="px-6 py-4">
         <Heading>Delivery</Heading>
         <Text size="small" className="text-ui-fg-subtle">
-          Free delivery for big orders. Changes apply to the shop and checkout within a few seconds.
+          Free delivery for big orders, the bus fee for other towns and default delivery times. Changes apply to the shop
+          and checkout within a few seconds.
         </Text>
       </div>
       <div className="grid gap-4 px-6 py-4 md:grid-cols-2">
@@ -106,6 +136,24 @@ const DeliveryPage = () => {
             Separate with commas. Leave empty for everywhere.
           </Text>
         </div>
+      </div>
+      <div className="grid gap-4 px-6 py-4 md:grid-cols-2">
+        {EXTRA_FIELDS.map((f) => (
+          <div key={f.key} className="flex flex-col gap-2">
+            <Label htmlFor={`d-${f.key}`}>{f.label}</Label>
+            <Input
+              id={`d-${f.key}`}
+              type={f.type ?? "number"}
+              min={0}
+              step={f.key === "outOfCityFee" ? "0.5" : "1"}
+              value={extra[f.key]}
+              onChange={(e) => setExtra({ ...extra, [f.key]: e.target.value })}
+            />
+            <Text size="xsmall" className="text-ui-fg-subtle">
+              {f.hint}
+            </Text>
+          </div>
+        ))}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4">
         <Text size="small" className="text-ui-fg-subtle">

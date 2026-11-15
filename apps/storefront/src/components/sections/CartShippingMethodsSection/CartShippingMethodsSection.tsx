@@ -11,6 +11,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import { Button } from '@/components/atoms';
 import ErrorMessage from '@/components/molecules/ErrorMessage/ErrorMessage';
+import { Modal } from '@/components/molecules/Modal/Modal';
 import { removeShippingMethod, setShippingMethod } from '@/lib/data/cart';
 import { calculatePriceForShippingOption } from '@/lib/data/fulfillment';
 import { getDeliveryQuote, type DeliveryQuote } from '@/lib/data/delivery';
@@ -113,6 +114,28 @@ const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShipping
       cancelled = true;
     };
   }, [cart.id, itemsKey, addressKey]);
+
+  // Customers in another town from a vendor: explain the flat bus fee once per address.
+  const outOfCity = (quote?.vendors ?? []).filter(v => v.out_of_city);
+  const [busNoticeSeenFor, setBusNoticeSeenFor] = useState<string | null>(null);
+  const busNoticeKey = outOfCity.length ? `${cart.id}|${addressKey}|${outOfCity.map(v => v.seller_id).join(',')}` : null;
+  useEffect(() => {
+    if (!busNoticeKey) return;
+    try {
+      if (sessionStorage.getItem('bus-notice') === busNoticeKey) setBusNoticeSeenFor(busNoticeKey);
+    } catch {
+      // storage unavailable: show the popup
+    }
+  }, [busNoticeKey]);
+  const showBusNotice = isOpen && !!busNoticeKey && busNoticeSeenFor !== busNoticeKey;
+  const closeBusNotice = () => {
+    setBusNoticeSeenFor(busNoticeKey);
+    try {
+      if (busNoticeKey) sessionStorage.setItem('bus-notice', busNoticeKey);
+    } catch {
+      // ignore
+    }
+  };
 
   const vendorQuote = (sellerId: string) => quote?.vendors.find(v => v.seller_id === sellerId);
   const customerCity = (cart.shipping_address?.city ?? '').trim().toLowerCase();
@@ -226,6 +249,23 @@ const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShipping
 
   return (
     <div className="bg-ui-bg-interactive rounded-sm border p-4">
+      {showBusNotice && (
+        <Modal heading="Delivery to your town by bus" onClose={closeBusNotice} data-testid="bus-delivery-modal">
+          <div className="flex flex-col gap-3 px-4 text-sm">
+            {outOfCity.map(v => (
+              <p key={v.seller_id}>
+                <strong>{v.seller_name}</strong>: {v.notice}
+                {v.estimate ? ` Estimated arrival: ${v.estimate.label} (${v.estimate.days_label.toLowerCase()}).` : ''}
+              </p>
+            ))}
+            <div>
+              <Button onClick={closeBusNotice} variant="tonal">
+                OK, got it
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
       <div className="mb-6 flex flex-row items-center justify-between">
         <Heading
           level="h2"
@@ -293,9 +333,21 @@ const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShipping
                               <TruckIcon />
                               {v.error
                                 ? v.error
-                                : v.free
-                                  ? `${v.free_reason}`
-                                  : `Delivery from ${v.from_city}: ${v.km} km${v.estimated ? ' (estimated)' : ''} · ${convertToLocale({ amount: v.amount ?? 0, currency_code: cart.currency_code })}`}
+                                : v.out_of_city
+                                  ? `Bus delivery from ${v.from_city || 'the vendor'} to ${cart.shipping_address?.city || 'your town'}: flat ${convertToLocale({ amount: v.amount ?? 0, currency_code: cart.currency_code })}`
+                                  : v.free
+                                    ? `${v.free_reason}`
+                                    : `Delivery from ${v.from_city}: ${v.km} km${v.estimated ? ' (estimated)' : ''} · ${convertToLocale({ amount: v.amount ?? 0, currency_code: cart.currency_code })}`}
+                            </p>
+                          );
+                        })()}
+                        {(() => {
+                          const e = vendorQuote(key)?.estimate;
+                          if (!e) return null;
+                          return (
+                            <p className="mb-2 text-sm text-secondary" data-testid={`delivery-estimate-${key}`}>
+                              Estimated delivery: <strong>{e.days === 0 ? `today (same day)` : e.label}</strong>
+                              {e.days > 0 ? ` · ${e.days_label.toLowerCase()}` : ''}
                             </p>
                           );
                         })()}

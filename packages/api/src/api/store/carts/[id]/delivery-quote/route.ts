@@ -1,7 +1,8 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { buildDeliveryContext } from "../../../../../lib/delivery/context";
-import { DeliveryQuoteError, quoteDelivery } from "../../../../../lib/delivery/quote";
+import { DeliveryQuoteError, outOfCityNotice, quoteDelivery } from "../../../../../lib/delivery/quote";
+import { legEstimate, readDeliveryTime } from "../../../../../lib/delivery/timeline";
 import { orderThresholdLabel } from "../../../../../lib/delivery/rules";
 import { getDeliverySettings } from "../../../../../lib/delivery/settings";
 
@@ -10,7 +11,9 @@ import { getDeliverySettings } from "../../../../../lib/delivery/settings";
  *
  * Per-vendor delivery breakdown for checkout: distance, price, or why it's
  * free — the same numbers the "Delivery" shipping option charges. Also how
- * much more the cart needs for store-wide free delivery.
+ * much more the cart needs for store-wide free delivery, the estimated
+ * arrival per vendor (working days), and the bus-delivery notice for
+ * customers in another town from a vendor.
  */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY);
@@ -39,7 +42,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const { data: sellers } = locationIds.length
     ? await query.graph({
         entity: "seller",
-        fields: ["id", "name"],
+        fields: ["id", "name", "metadata"],
         filters: { id: [...new Set(Object.values(ctx.legs).map((l) => l.seller_id))] },
       })
     : { data: [] as unknown[] };
@@ -49,8 +52,10 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       .filter((loc) => ctx.legs[loc.id]?.items.length)
       .map(async (loc) => {
         const leg = ctx.legs[loc.id];
-        const seller = (sellers as { id: string; name: string }[]).find((s) => s.id === leg.seller_id);
-        const base = { seller_id: leg.seller_id, seller_name: seller?.name ?? "", from_city: loc.address?.city ?? "" };
+        const seller = (sellers as { id: string; name: string; metadata?: unknown }[]).find((s) => s.id === leg.seller_id);
+        const base = { seller_id: leg.seller_id, seller_name: seller?.name ?? "", from_city: (loc.address?.city as string) ?? "" };
+        const eta = (sameCity: boolean) =>
+          legEstimate(leg.items.map((i) => i.delivery_time ?? null), readDeliveryTime(seller?.metadata), sameCity, settings);
         try {
           const quote = await quoteDelivery({
             from: (loc.address ?? {}) as never,
@@ -59,7 +64,14 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
             goodsTotal: ctx.goods_total,
             settings,
           });
-          return { ...base, ...quote };
+          return {
+            ...base,
+            ...quote,
+            estimate: eta(!quote.out_of_city),
+            ...(quote.out_of_city
+              ? { notice: outOfCityNotice(quote.amount, base.from_city, cart.shipping_address?.city as string | undefined) }
+              : {}),
+          };
         } catch (e) {
           if (e instanceof DeliveryQuoteError) return { ...base, error: e.message };
           throw e;
@@ -81,6 +93,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         remaining,
       },
       rate: { base_fee: settings.baseFee, per_km: settings.perKm, min_fee: settings.minFee },
+      out_of_city_fee: settings.outOfCityFee,
+      cutoff: settings.cutoff,
     },
   });
 }

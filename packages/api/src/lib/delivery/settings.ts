@@ -10,6 +10,11 @@
  *   FREE_DELIVERY_MIN_ORDER=300    whole-cart amount for free delivery (0 = off)
  *   FREE_DELIVERY_ORDER_CITIES=Harare   where that applies, comma separated ("" = anywhere)
  *   GOOGLE_MAPS_API_KEY=...        Geocoding + Routes APIs; without it distances are estimated
+ *   OUT_OF_CITY_FEE=3              flat fee when the customer is in another town from the vendor (sent by bus)
+ *   SAME_CITY_KM=30                towns closer than this to the vendor's town count as the same city
+ *   DELIVERY_LOCAL_DAYS=1          default delivery time in the vendor's city, working days (0 = same day)
+ *   DELIVERY_OTHER_DAYS=3          default delivery time to other cities by bus, working days
+ *   DELIVERY_CUTOFF=12:00          same-day / next-day orders must be placed by this time (Harare time)
  *
  * The free-delivery amount and towns can also be changed live in the admin
  * panel (Delivery page). Those values are saved on the store record and win
@@ -28,6 +33,12 @@ export const parseCities = (v: string | undefined | null) =>
     .map((c) => c.trim())
     .filter(Boolean);
 
+/** "HH:MM" (24h), else 12:00. */
+export const cutoffOrDefault = (v: unknown) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(v ?? "").trim());
+  return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? `${m[1].padStart(2, "0")}:${m[2]}` : "12:00";
+};
+
 export const envDeliverySettings = () => ({
   baseFee: num(process.env.DELIVERY_BASE_FEE, 2),
   perKm: num(process.env.DELIVERY_PER_KM, 0.5),
@@ -36,6 +47,11 @@ export const envDeliverySettings = () => ({
   freeMinOrder: num(process.env.FREE_DELIVERY_MIN_ORDER, 300),
   freeOrderCities: parseCities(process.env.FREE_DELIVERY_ORDER_CITIES ?? "Harare"),
   googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || "",
+  outOfCityFee: num(process.env.OUT_OF_CITY_FEE, 3),
+  sameCityKm: num(process.env.SAME_CITY_KM, 30),
+  localDays: num(process.env.DELIVERY_LOCAL_DAYS, 1),
+  otherDays: num(process.env.DELIVERY_OTHER_DAYS, 3),
+  cutoff: cutoffOrDefault(process.env.DELIVERY_CUTOFF),
 });
 
 /** .env values with any admin-panel changes applied on top. */

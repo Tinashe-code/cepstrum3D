@@ -2,6 +2,8 @@ import type { CreateNotificationDTO, MedusaContainer } from "@medusajs/framework
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { money, renderEmail, siteName, storefrontUrl, vendorPortalUrl } from "./layout";
 import { emailTo, inboxCustomerId, inboxFor, sendNotifications } from "./send";
+import { getDeliverySettings } from "../delivery/settings";
+import { orderDeliveryEstimate } from "../delivery/timeline";
 
 /**
  * Order emails + in-store messages.
@@ -19,10 +21,11 @@ import { emailTo, inboxCustomerId, inboxFor, sendNotifications } from "./send";
 
 export type OrderStage = "packed" | "shipped" | "delivered";
 
-type Item = { title: string; quantity?: number; detail?: { quantity?: number }; variant_title?: string | null; unit_price?: number };
+type Item = { title: string; metadata?: Record<string, unknown> | null; quantity?: number; detail?: { quantity?: number }; variant_title?: string | null; unit_price?: number };
 type OrderRow = {
   id: string;
   display_id: number;
+  created_at?: string | Date;
   email?: string | null;
   customer_id?: string | null;
   currency_code?: string;
@@ -48,6 +51,7 @@ type OrderRow = {
 const ORDER_FIELDS = [
   "id",
   "display_id",
+  "created_at",
   "email",
   "customer_id",
   "currency_code",
@@ -66,12 +70,14 @@ const ORDER_FIELDS = [
   "items.detail.quantity",
   "items.variant_title",
   "items.unit_price",
+  "items.metadata",
   "shipping_methods.name",
   "shipping_methods.amount",
   "shipping_address.first_name",
   "shipping_address.last_name",
   "shipping_address.address_1",
   "shipping_address.city",
+  "shipping_address.metadata",
   "shipping_address.phone",
   "fulfillments.id",
   "fulfillments.labels.tracking_number",
@@ -97,6 +103,19 @@ const customerOrderLink = (o: OrderRow) =>
   o.order_group?.id ? `${storefrontUrl()}/user/orders/${o.order_group.id}` : `${storefrontUrl()}/user/orders`;
 const customerName = (o: OrderRow) =>
   [o.shipping_address?.first_name, o.shipping_address?.last_name].filter(Boolean).join(" ") || o.email || "A customer";
+
+/** "Estimated delivery: Wed 18 Nov (3 working days, by bus to Gweru)", or "" for collection / unknown. */
+async function etaText(container: MedusaContainer, o: OrderRow) {
+  if (isPickup(o)) return "";
+  try {
+    const e = await orderDeliveryEstimate(container, o as never, getDeliverySettings());
+    if (!e) return "";
+    const how = e.same_city ? "" : `, by bus${o.shipping_address?.city ? ` to ${o.shipping_address.city}` : ""}`;
+    return `Estimated delivery: ${e.label} (${e.days_label.toLowerCase()}${how})`;
+  } catch {
+    return "";
+  }
+}
 
 // ---------------------------------------------------------------- customer: packed / shipped / delivered
 
@@ -179,8 +198,10 @@ export async function notifyOrderGroupReceived(container: MedusaContainer, group
       ? `Thank you! Your order goes to ${orders.length} vendors (${vendors.join(", ")}). Each one packs and sends their part, and we'll email you at every step.`
       : `Thank you! ${vendors[0] ?? "The vendor"} will prepare your order, and we'll email you when it's packed and on its way.`;
 
-  const rows = orders.flatMap((o) => [
+  const etas = await Promise.all(orders.map((o) => etaText(container, o)));
+  const rows = orders.flatMap((o, i) => [
     { label: `${o.seller?.name ?? "Vendor"} — order #${o.display_id} · ${deliveryLabel(o)}`, value: "", strong: true },
+    ...(etas[i] ? [{ label: etas[i], value: "" }] : []),
     ...itemRows(o),
   ]);
   const delivery = orders.reduce((s, o) => s + Number(o.shipping_total ?? 0), 0);
@@ -197,6 +218,7 @@ export async function notifyOrderGroupReceived(container: MedusaContainer, group
     intro,
     rows,
     totals,
+    paragraphs: etas.some(Boolean) ? ["Delivery dates are estimates in working days (weekends don't count)."] : [],
     button: { text: "View your order", url: link },
     footer: `You're receiving this because you placed order ${no} on ${siteName()}.`,
   });
@@ -221,12 +243,14 @@ export async function notifyVendorNewOrder(container: MedusaContainer, orderId: 
   const no = `#${o.display_id}`;
   const title = `New order ${no} — ${money(o.total, o.currency_code)}`;
   const a = o.shipping_address;
+  const eta = await etaText(container, o);
   const email = renderEmail({
     heading: `New order ${no}`,
     intro: `${customerName(o)} ordered from ${o.seller.name}. Please pack it and mark it as fulfilled in the vendor portal.`,
     paragraphs: [
       `Delivery: ${deliveryLabel(o)}${isPickup(o) ? "" : a ? ` to ${[a.address_1, a.city].filter(Boolean).join(", ")}` : ""}.`,
       `Customer: ${customerName(o)}${a?.phone ? ` · ${a.phone}` : ""}${o.email ? ` · ${o.email}` : ""}`,
+      ...(eta ? [`${eta.replace("Estimated delivery", "The customer was told to expect it")}.`] : []),
     ],
     rows: itemRows(o),
     totals: [

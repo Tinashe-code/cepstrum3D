@@ -22,6 +22,7 @@ import { toast } from "@/lib/helpers/toast"
 import { useCartContext } from "@/components/providers"
 import { isProductPayOnDelivery } from "@/lib/helpers/pay-on-delivery"
 import { QuantityPricing } from "@/components/molecules/QuantityPricing/QuantityPricing"
+import { DeliveryEstimate } from "@/components/molecules/DeliveryEstimate/DeliveryEstimate"
 import { priceTable, readQuantityRanges, unitPriceFor } from "@/lib/helpers/quantity-prices"
 
 const optionsAsKeymap = (
@@ -275,6 +276,7 @@ export const ProductDetailsHeader = ({
           ? `ADD ${addQty} TO CART · ${convertToLocale({ amount: addTotal, currency_code: offerCurrency })}`
           : "ADD TO CART"}
       </Button>
+      {hasOffer && offerStock > 0 && <DeliveryEstimate offerId={winnerOffer?.id} />}
       {otherOffersCount > 0 && (
         <Button
           variant="tonal"

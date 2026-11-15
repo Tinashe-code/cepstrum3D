@@ -168,3 +168,27 @@ export async function deliveryDistanceKm(
   }
   return null;
 }
+
+/** The town's centre: from the address coordinates, our table of towns, or Google (town name only). */
+async function townPoint(a: AddressLike, key: string): Promise<LatLng | null> {
+  const fromMeta = coordsFromMetadata(a);
+  if (fromMeta) return fromMeta;
+  const city = normaliseCity(a.city);
+  if (TOWN_CENTRES[city]) return TOWN_CENTRES[city];
+  if (key && city) return googleGeocode(`${a.city}, Zimbabwe`, key);
+  return null;
+}
+
+/**
+ * Is the customer in the vendor's city? Same town name, or closer than
+ * `radiusKm` in a straight line (so Chitungwiza and Ruwa count as Harare).
+ * Unknown on either side → treated as the same city (normal delivery pricing).
+ */
+export async function isSameCity(from: AddressLike, to: AddressLike, key: string, radiusKm: number): Promise<boolean> {
+  const a = normaliseCity(from.city);
+  const b = normaliseCity(to.city);
+  if (a && a === b) return true;
+  const [pa, pb] = await Promise.all([townPoint(from, key), townPoint(to, key)]);
+  if (pa && pb) return haversineKm(pa, pb) <= radiusKm;
+  return !(a && b);
+}

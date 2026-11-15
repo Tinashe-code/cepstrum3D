@@ -16,6 +16,10 @@ export async function GET(_req: MedusaRequest, res: MedusaResponse) {
       free_min_order: s.freeMinOrder,
       free_order_cities: s.freeOrderCities,
       free_order_label: orderThresholdLabel(s),
+      out_of_city_fee: s.outOfCityFee,
+      local_days: s.localDays,
+      other_days: s.otherDays,
+      cutoff: s.cutoff,
     },
   });
 }

@@ -1,10 +1,12 @@
 import type { MedusaContainer } from "@medusajs/framework/types";
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { MedusaError, Modules } from "@medusajs/framework/utils";
+import { cutoffOrDefault } from "./settings";
 
 /**
  * Delivery settings the admin can change without redeploying:
- *   free-delivery order amount and the towns it applies to.
+ *   free-delivery order amount and towns, the out-of-city (bus) fee, and the
+ *   default delivery times.
  * Saved in store.metadata.delivery_settings; kept in memory and re-read at most
  * every 30 seconds, so pricing code can stay synchronous.
  */
@@ -15,7 +17,15 @@ export type DeliveryOverrides = Partial<{
   baseFee: number;
   perKm: number;
   minFee: number;
+  outOfCityFee: number;
+  sameCityKm: number;
+  localDays: number;
+  otherDays: number;
+  cutoff: string;
 }>;
+
+const NUMBERS = ["freeMinOrder", "baseFee", "perKm", "minFee", "outOfCityFee", "sameCityKm", "localDays", "otherDays"] as const;
+const DAYS = ["localDays", "otherDays"];
 
 const KEY = "delivery_settings";
 const TTL_MS = 30_000;
@@ -27,10 +37,13 @@ export const getOverrides = () => cache;
 const clean = (raw: unknown): DeliveryOverrides => {
   const r = (raw ?? {}) as Record<string, unknown>;
   const out: DeliveryOverrides = {};
-  for (const k of ["freeMinOrder", "baseFee", "perKm", "minFee"] as const) {
+  for (const k of NUMBERS) {
     const n = Number(r[k]);
-    if (r[k] !== undefined && r[k] !== null && r[k] !== "" && Number.isFinite(n) && n >= 0) out[k] = n;
+    if (r[k] !== undefined && r[k] !== null && r[k] !== "" && Number.isFinite(n) && n >= 0) {
+      out[k] = DAYS.includes(k) ? Math.min(Math.floor(n), 30) : n;
+    }
   }
+  if (typeof r.cutoff === "string" && /^\d{1,2}:\d{2}$/.test(r.cutoff.trim())) out.cutoff = cutoffOrDefault(r.cutoff);
   if (Array.isArray(r.freeOrderCities)) {
     out.freeOrderCities = r.freeOrderCities.map((c) => String(c).trim()).filter(Boolean);
   }
@@ -58,7 +71,7 @@ export async function saveOverrides(container: MedusaContainer, input: unknown) 
   const s = await store(container);
   if (!s) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Store not found");
   const r = (input ?? {}) as Record<string, unknown>;
-  for (const k of ["freeMinOrder", "baseFee", "perKm", "minFee"]) {
+  for (const k of NUMBERS) {
     if (r[k] !== undefined && r[k] !== null && r[k] !== "" && !(Number(r[k]) >= 0)) {
       throw new MedusaError(MedusaError.Types.INVALID_DATA, `${k} must be a number of 0 or more`);
     }
