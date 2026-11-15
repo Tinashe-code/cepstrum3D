@@ -1,13 +1,17 @@
 import 'server-only';
 import { cookies as nextCookies } from 'next/headers';
 
+import { isTokenExpired, tokenExpiresAt } from '@/lib/helpers/token';
+
 export const getAuthHeaders = async (): Promise<
   { authorization: string } | {}
 > => {
   const cookies = await nextCookies();
   const token = cookies.get('_medusa_jwt')?.value;
 
-  if (!token) {
+  // An expired login counts as signed out, so the shop never looks signed in
+  // when the backend would no longer accept the token.
+  if (!token || isTokenExpired(token)) {
     return {};
   }
 
@@ -49,8 +53,11 @@ export const getCacheOptions = async (
 
 export const setAuthToken = async (token: string) => {
   const cookies = await nextCookies();
+  // The cookie ends when the token does (fallback 7 days).
+  const exp = tokenExpiresAt(token);
+  const maxAge = exp ? Math.max(60, Math.floor((exp - Date.now()) / 1000)) : 60 * 60 * 24 * 7;
   cookies.set('_medusa_jwt', token, {
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge,
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
@@ -77,6 +84,13 @@ export const setCartId = async (cartId: string) => {
     sameSite: 'strict',
     secure: process.env.NODE_ENV === 'production',
   });
+};
+
+/** A login cookie is present but the login has expired. */
+export const hasExpiredLogin = async () => {
+  const cookies = await nextCookies();
+  const token = cookies.get('_medusa_jwt')?.value;
+  return !!token && isTokenExpired(token);
 };
 
 export const removeCartId = async () => {

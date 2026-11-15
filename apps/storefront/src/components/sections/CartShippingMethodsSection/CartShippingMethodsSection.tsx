@@ -337,7 +337,7 @@ const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShipping
                                   ? `Bus delivery from ${v.from_city || 'the vendor'} to ${cart.shipping_address?.city || 'your town'}: flat ${convertToLocale({ amount: v.amount ?? 0, currency_code: cart.currency_code })}`
                                   : v.free
                                     ? `${v.free_reason}`
-                                    : `Delivery from ${v.from_city}: ${v.km} km${v.estimated ? ' (estimated)' : ''} · ${convertToLocale({ amount: v.amount ?? 0, currency_code: cart.currency_code })}`}
+                                    : `Delivery from ${v.from_city || 'the vendor'} · ${convertToLocale({ amount: v.amount ?? 0, currency_code: cart.currency_code })}`}
                             </p>
                           );
                         })()}

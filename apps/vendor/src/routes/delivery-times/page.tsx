@@ -6,7 +6,7 @@ import { getAuthHeaders } from "@mercurjs/vendor"
 declare const __BACKEND_URL__: string
 
 export const config: RouteConfig = {
-  label: "Delivery times",
+  label: "Delivery & location",
   icon: Clock,
 }
 
@@ -60,6 +60,151 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
     <div className="flex flex-wrap items-center gap-2">
       <div style={{ width: 200 }}><Text size="small">{label}</Text></div>
       {children}
+    </div>
+  )
+}
+
+type ShopLocation = { id: string; name: string; address_1: string; city: string; province: string; pinned: boolean; lat: number | null; lng: number | null; map_url: string | null }
+type Suggestion = { place_id: string; main: string; secondary: string }
+
+/**
+ * Where the shop is on the map. Delivery prices are measured from this exact
+ * point by road; without it, from the town centre (less accurate).
+ */
+function ShopLocationEditor({ onCity }: { onCity: (city: string) => void }) {
+  const [data, setData] = useState<{ google_enabled: boolean; locations: ShopLocation[] } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [locId, setLocId] = useState("")
+  const [search, setSearch] = useState("")
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([])
+  const [link, setLink] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [session] = useState(() => Math.random().toString(36).slice(2) + Date.now().toString(36))
+
+  useEffect(() => {
+    api("/vendor/shop-location")
+      .then((r) => {
+        setData(r)
+        setLocId(r.locations[0]?.id ?? "")
+      })
+      .catch((e) => setError(e.message))
+  }, [])
+
+  useEffect(() => {
+    const q = search.trim()
+    if (!data?.google_enabled || q.length < 3) {
+      setSuggestions([])
+      return
+    }
+    const t = setTimeout(() => {
+      api(`/vendor/shop-location/search?input=${encodeURIComponent(q)}&session=${session}`)
+        .then((r) => setSuggestions(r.suggestions ?? []))
+        .catch(() => setSuggestions([]))
+    }, 300)
+    return () => clearTimeout(t)
+  }, [search, data?.google_enabled, session])
+
+  const save = async (payload: Record<string, unknown>) => {
+    setBusy(true)
+    setMsg(null)
+    try {
+      const r = await api("/vendor/shop-location", { method: "POST", body: JSON.stringify({ location_id: locId, ...payload }) })
+      setData((d) => (d ? { ...d, locations: d.locations.map((l) => (l.id === r.location.id ? r.location : l)) } : d))
+      if (r.location.city) onCity(r.location.city)
+      setSearch("")
+      setSuggestions([])
+      setLink("")
+      setMsg({ ok: true, text: "Saved. Delivery prices are now measured from this point." })
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const useDevice = () => {
+    if (!navigator.geolocation) {
+      setMsg({ ok: false, text: "This browser can't share your location. Paste a Google Maps link instead." })
+      return
+    }
+    setBusy(true)
+    navigator.geolocation.getCurrentPosition(
+      (p) => save({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => {
+        setBusy(false)
+        setMsg({ ok: false, text: "Location permission was refused. Paste a Google Maps link instead." })
+      },
+      { enableHighAccuracy: true, timeout: 15000 }
+    )
+  }
+
+  if (error) return <div className="px-6 py-4"><Text size="small" className="text-ui-fg-error">{error}</Text></div>
+  if (!data) return <div className="px-6 py-4"><Text size="small" className="text-ui-fg-subtle">Loading your location…</Text></div>
+  if (!data.locations.length)
+    return (
+      <div className="px-6 py-4">
+        <Text size="small" className="text-ui-fg-subtle">Add a stock location first (Settings → Locations), then pin it on the map here.</Text>
+      </div>
+    )
+
+  const loc = data.locations.find((l) => l.id === locId) ?? data.locations[0]
+  return (
+    <div className="px-6 py-4" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <Text size="small" weight="plus">Shop location on the map</Text>
+      <Text size="xsmall" className="text-ui-fg-subtle">
+        Delivery prices are worked out by road from this point to the customer. Pin the exact place your parcels leave from.
+      </Text>
+      {data.locations.length > 1 && (
+        <select style={selectStyle} value={loc.id} onChange={(e) => setLocId(e.target.value)}>
+          {data.locations.map((l) => (
+            <option key={l.id} value={l.id}>{l.name}</option>
+          ))}
+        </select>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge size="2xsmall" color={loc.pinned ? "green" : "orange"}>{loc.pinned ? "Pinned on the map" : "Not pinned"}</Badge>
+        <Text size="small">{[loc.address_1, loc.city].filter(Boolean).join(", ") || "No address yet"}</Text>
+        {loc.map_url && (
+          <a href={loc.map_url} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: "var(--fg-interactive, #3b82f6)" }}>
+            Check on Google Maps
+          </a>
+        )}
+      </div>
+      {!loc.pinned && (
+        <Text size="xsmall" className="text-ui-fg-subtle">Until it's pinned, distances are measured from the centre of your town, so prices can be off.</Text>
+      )}
+      {data.google_enabled && (
+        <div style={{ maxWidth: 480, position: "relative" }}>
+          <Input size="small" type="search" placeholder="Search your shop or street on Google" value={search} onChange={(e) => setSearch(e.target.value)} />
+          {suggestions.length > 0 && (
+            <div style={{ position: "absolute", zIndex: 10, left: 0, right: 0, top: 36, background: "var(--bg-base, #fff)", border: "1px solid var(--border-base, #e4e4e7)", borderRadius: 6, boxShadow: "0 4px 12px rgba(0,0,0,.08)" }}>
+              {suggestions.map((s) => (
+                <button
+                  key={s.place_id}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => save({ place_id: s.place_id, session })}
+                  style={{ display: "block", width: "100%", textAlign: "left", padding: "8px 10px", fontSize: 13, background: "transparent", border: 0, cursor: "pointer" }}
+                >
+                  <strong>{s.main}</strong> <span style={{ opacity: 0.7 }}>{s.secondary}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <div style={{ width: 380, maxWidth: "100%" }}>
+          <Input size="small" placeholder="Or paste a Google Maps link / coordinates (-17.79, 31.04)" value={link} onChange={(e) => setLink(e.target.value)} />
+        </div>
+        <Button size="small" variant="secondary" disabled={!link.trim()} isLoading={busy} onClick={() => save({ maps_link: link })}>Save link</Button>
+        <Button size="small" variant="secondary" disabled={busy} onClick={useDevice}>I'm at the shop: use my location</Button>
+      </div>
+      <Text size="xsmall" className="text-ui-fg-subtle">
+        To get a link: open Google Maps, press and hold on your shop to drop a pin, tap Share and copy the link.
+      </Text>
+      {msg && <Text size="small" className={msg.ok ? "text-ui-fg-subtle" : "text-ui-fg-error"}>{msg.text}</Text>}
     </div>
   )
 }
@@ -159,7 +304,7 @@ const DeliveryTimesPage = () => {
   return (
     <Container className="divide-y p-0">
       <div className="px-6 py-4">
-        <Heading>Delivery times</Heading>
+        <Heading>Delivery & location</Heading>
         <Text size="small" className="text-ui-fg-subtle">
           How long your deliveries take, in working days (Monday to Friday; weekends don't count). Customers see an
           estimated delivery date on the product page, at checkout and in their order email.
@@ -169,9 +314,10 @@ const DeliveryTimesPage = () => {
         <Text size="small" className="text-ui-fg-subtle">
           <strong>In {city}:</strong> same day is possible for orders placed on a weekday before {d.cutoff}. Later orders
           count from the next working day. <strong>Other towns:</strong> orders go by bus and the customer pays a flat $
-          {d.out_of_city_fee} delivery fee. Your city is the one in your stock location's address.
+          {d.out_of_city_fee} delivery fee. Your city comes from your shop location below.
         </Text>
       </div>
+      <ShopLocationEditor onCity={(c) => setData((d) => (d ? { ...d, city: c } : d))} />
       <div className="px-6 py-4" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <Text size="small" weight="plus">Your store (all listings)</Text>
         <Row label={`In ${city}`}>

@@ -44,6 +44,7 @@ type OrderRow = {
     address_1?: string | null;
     city?: string | null;
     phone?: string | null;
+    metadata?: Record<string, unknown> | null;
   } | null;
   fulfillments?: { id: string; labels?: { tracking_number?: string; tracking_url?: string }[] }[];
 };
@@ -101,6 +102,13 @@ const deliveryLabel = (o: OrderRow) =>
   isPickup(o) ? "Collect from vendor" : (o.shipping_methods ?? []).map((m) => m.name).filter(Boolean).join(", ") || "Delivery";
 const customerOrderLink = (o: OrderRow) =>
   o.order_group?.id ? `${storefrontUrl()}/user/orders/${o.order_group.id}` : `${storefrontUrl()}/user/orders`;
+/** Google Maps link to the customer's map point from checkout, if they shared one. */
+const customerMapUrl = (o: OrderRow) => {
+  const m = o.shipping_address?.metadata ?? {};
+  const lat = Number(m.lat);
+  const lng = Number(m.lng);
+  return m.lat != null && Number.isFinite(lat) && Number.isFinite(lng) ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}` : null;
+};
 const customerName = (o: OrderRow) =>
   [o.shipping_address?.first_name, o.shipping_address?.last_name].filter(Boolean).join(" ") || o.email || "A customer";
 
@@ -253,6 +261,12 @@ export async function notifyVendorNewOrder(container: MedusaContainer, orderId: 
       ...(eta ? [`${eta.replace("Estimated delivery", "The customer was told to expect it")}.`] : []),
     ],
     rows: itemRows(o),
+    extraHtml:
+      !isPickup(o) && customerMapUrl(o)
+        ? `<p style="margin:12px 0 0"><a href="${customerMapUrl(o)}" style="color:#ea580c">Customer's location on Google Maps</a>${
+            o.shipping_address?.metadata?.location_source === "gps" ? " (shared from their phone)" : ""
+          }</p>`
+        : "",
     totals: [
       { label: "Delivery", value: Number(o.shipping_total ?? 0) ? money(o.shipping_total, o.currency_code) : "Free" },
       ...(Number(o.discount_total ?? 0) ? [{ label: "Discount", value: `−${money(o.discount_total, o.currency_code)}` }] : []),

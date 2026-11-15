@@ -9,7 +9,7 @@ import { getDeliverySettings } from "../../../../../lib/delivery/settings";
 /**
  * GET /store/carts/:id/delivery-quote
  *
- * Per-vendor delivery breakdown for checkout: distance, price, or why it's
+ * Per-vendor delivery breakdown for checkout: price (not the distance), or why it's
  * free — the same numbers the "Delivery" shipping option charges. Also how
  * much more the cart needs for store-wide free delivery, the estimated
  * arrival per vendor (working days), and the bus-delivery notice for
@@ -64,9 +64,11 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
             goodsTotal: ctx.goods_total,
             settings,
           });
+          // Distance and the per-km rate stay on the server: customers see the price only.
+          const { km: _km, estimated: _est, ...shown } = quote;
           return {
             ...base,
-            ...quote,
+            ...shown,
             estimate: eta(!quote.out_of_city),
             ...(quote.out_of_city
               ? { notice: outOfCityNotice(quote.amount, base.from_city, cart.shipping_address?.city as string | undefined) }
@@ -92,7 +94,6 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         cities: settings.freeOrderCities,
         remaining,
       },
-      rate: { base_fee: settings.baseFee, per_km: settings.perKm, min_fee: settings.minFee },
       out_of_city_fee: settings.outOfCityFee,
       cutoff: settings.cutoff,
     },

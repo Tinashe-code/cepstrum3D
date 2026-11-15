@@ -661,6 +661,7 @@ export type Routes = {
         delivery: {
             places: typeof import("../src/api/store/delivery/places/route");
             settings: typeof import("../src/api/store/delivery/settings/route");
+            times: typeof import("../src/api/store/delivery/times/route");
         };
         productReviews: typeof import("../src/api/store/product-reviews/route") & {
             $productId: typeof import("../src/api/store/product-reviews/[product_id]/route");
@@ -955,9 +956,15 @@ export type Routes = {
         };
         stores: typeof import("@mercurjs/core/api/vendor/stores/route");
         uploads: typeof import("@mercurjs/core/api/vendor/uploads/route");
+        deliveryTimes: typeof import("../src/api/vendor/delivery-times/route") & {
+            $offerId: typeof import("../src/api/vendor/delivery-times/[offer_id]/route");
+        };
         listings: typeof import("../src/api/vendor/listings/route");
         quantityPrices: typeof import("../src/api/vendor/quantity-prices/route") & {
             $offerId: typeof import("../src/api/vendor/quantity-prices/[offer_id]/route");
+        };
+        shopLocation: typeof import("../src/api/vendor/shop-location/route") & {
+            search: typeof import("../src/api/vendor/shop-location/search/route");
         };
     };
 };

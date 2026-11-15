@@ -6,9 +6,6 @@ const BACKEND = process.env.MEDUSA_BACKEND_URL || 'http://localhost:9000';
 const KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || '';
 
 export type DeliverySettings = {
-  base_fee: number;
-  per_km: number;
-  min_fee: number;
   free_min_order: number;
   free_order_cities: string[];
   free_order_label: string;
@@ -28,8 +25,6 @@ export type VendorDeliveryQuote = {
   amount?: number;
   free?: boolean;
   free_reason?: string;
-  km?: number;
-  estimated?: boolean;
   /** Customer is in another town: flat bus fee. */
   out_of_city?: boolean;
   notice?: string;
@@ -42,7 +37,6 @@ export type DeliveryQuote = {
   total: number;
   goods_total: number;
   free_order: { label: string; min_order: number; cities: string[]; remaining: number | null };
-  rate: { base_fee: number; per_km: number; min_fee: number };
   out_of_city_fee?: number;
   cutoff?: string;
 };
@@ -71,7 +65,7 @@ export async function getDeliveryTimes(offerIds: string[]): Promise<Record<strin
   }
 }
 
-/** Platform delivery rate and the store-wide free-delivery threshold (cached for 5 minutes). */
+/** Store-wide free-delivery threshold, bus fee and default delivery times (cached for 5 minutes). */
 export async function getDeliverySettings(): Promise<DeliverySettings | null> {
   try {
     const res = await fetch(`${BACKEND}/store/delivery/settings`, {

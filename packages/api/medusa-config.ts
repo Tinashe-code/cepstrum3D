@@ -50,6 +50,10 @@ module.exports = withMercur({
       authCors: process.env.AUTH_CORS!,
       jwtSecret: process.env.JWT_SECRET || "supersecret",
       cookieSecret: process.env.COOKIE_SECRET || "supersecret",
+      // Login tokens last as long as the shop's login cookie (7 days). Medusa's
+      // default is 1 day: after that the shop still looked signed in, the order
+      // went through, then the order page sent the customer to the login screen.
+      jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
       // Mercur's order-group page asks for orders.items.variant.product.* (4 levels);
       // Medusa's default cap for /store queries is 3, which broke "Place order".
       storeRelationsLimit: 4,

@@ -37,6 +37,7 @@ const ShippingAddress = ({
     "shipping_address.lat": String((cart?.shipping_address as any)?.metadata?.lat ?? ""),
     "shipping_address.lng": String((cart?.shipping_address as any)?.metadata?.lng ?? ""),
     "shipping_address.place_id": String((cart?.shipping_address as any)?.metadata?.place_id ?? ""),
+    "shipping_address.location_source": String((cart?.shipping_address as any)?.metadata?.location_source ?? ""),
     email: cart?.email || "",
   })
 
@@ -89,7 +90,10 @@ const ShippingAddress = ({
         "shipping_address.lat": String((address as any)?.metadata?.lat ?? ""),
         "shipping_address.lng": String((address as any)?.metadata?.lng ?? ""),
         "shipping_address.place_id": String((address as any)?.metadata?.place_id ?? ""),
+        "shipping_address.location_source": String((address as any)?.metadata?.location_source ?? ""),
       }))
+    // A saved phone location stays with the address even if the text is edited.
+    if (address) picked.current = (address as any)?.metadata?.location_source === "gps" ? null : undefined
 
     email &&
       setFormData((prevState: Record<string, any>) => ({
@@ -110,7 +114,12 @@ const ShippingAddress = ({
 
   // Typing in address or city means the saved map point no longer matches.
   const LOCATION_FIELDS = ["shipping_address.address_1", "shipping_address.city"]
-  const clearPoint = { "shipping_address.lat": "", "shipping_address.lng": "", "shipping_address.place_id": "" }
+  const clearPoint = {
+    "shipping_address.lat": "",
+    "shipping_address.lng": "",
+    "shipping_address.place_id": "",
+    "shipping_address.location_source": "",
+  }
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -119,7 +128,8 @@ const ShippingAddress = ({
   ) => {
     setFormData({
       ...formData,
-      ...(LOCATION_FIELDS.includes(e.target.name) ? clearPoint : {}),
+      // A phone (GPS) location is where the customer is: editing the text keeps it.
+      ...(LOCATION_FIELDS.includes(e.target.name) && picked.current !== null ? clearPoint : {}),
       [e.target.name]: e.target.value,
     })
   }
@@ -138,6 +148,7 @@ const ShippingAddress = ({
       "shipping_address.lat": p.lat ?? "",
       "shipping_address.lng": p.lng ?? "",
       "shipping_address.place_id": p.place_id,
+      "shipping_address.location_source": source,
     }))
   }
 
@@ -188,7 +199,8 @@ const ShippingAddress = ({
             setFormData((prev: Record<string, any>) => ({
               ...prev,
               // Adding house details to the nearest place keeps its map point.
-              ...(keepsPoint(value, picked.current ?? prev["shipping_address.address_1"]) &&
+              // (A phone location is kept: picked.current is null for it.)
+              ...(keepsPoint(value, picked.current === undefined ? prev["shipping_address.address_1"] : picked.current) &&
               prev["shipping_address.lat"] !== ""
                 ? {}
                 : clearPoint),
@@ -204,6 +216,7 @@ const ShippingAddress = ({
         <input type="hidden" name="shipping_address.lat" value={formData["shipping_address.lat"]} />
         <input type="hidden" name="shipping_address.lng" value={formData["shipping_address.lng"]} />
         <input type="hidden" name="shipping_address.place_id" value={formData["shipping_address.place_id"]} />
+        <input type="hidden" name="shipping_address.location_source" value={formData["shipping_address.location_source"]} />
         <Input
           label="Company"
           name="shipping_address.company"

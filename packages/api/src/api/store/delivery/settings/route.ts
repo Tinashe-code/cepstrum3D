@@ -3,16 +3,13 @@ import { orderThresholdLabel } from "../../../../lib/delivery/rules";
 import { getDeliverySettings } from "../../../../lib/delivery/settings";
 
 /**
- * GET /store/delivery/settings — the platform delivery rate and the
- * store-wide free-delivery threshold, for messages on the storefront.
+ * GET /store/delivery/settings — the store-wide free-delivery threshold,
+ * bus fee and default delivery times (the per-km rate is not shown), for messages on the storefront.
  */
 export async function GET(_req: MedusaRequest, res: MedusaResponse) {
   const s = getDeliverySettings();
   res.json({
     delivery: {
-      base_fee: s.baseFee,
-      per_km: s.perKm,
-      min_fee: s.minFee,
       free_min_order: s.freeMinOrder,
       free_order_cities: s.freeOrderCities,
       free_order_label: orderThresholdLabel(s),

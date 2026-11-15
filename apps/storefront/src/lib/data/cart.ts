@@ -13,6 +13,7 @@ import {
   getCacheOptions,
   getCacheTag,
   getCartId,
+  hasExpiredLogin,
   removeCartId,
   setCartId
 } from './cookies';
@@ -399,6 +400,16 @@ export async function placeOrder(cartId?: string) {
 
   if (!id) {
     throw new Error('No existing cart found when placing an order');
+  }
+
+  // Signed-in customer whose login has expired: placing the order would work,
+  // but the order page needs a login, so ask them to sign in first.
+  if (await hasExpiredLogin()) {
+    return {
+      ok: false,
+      error: { message: 'Your login has expired. Please log in again, then place your order. Your cart is saved.' },
+      data: null as any
+    };
   }
 
   const headers = {
