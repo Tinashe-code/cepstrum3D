@@ -220,6 +220,35 @@ export async function liveSaleLimitsForOffers(container: MedusaContainer, offerI
   return result;
 }
 
+/**
+ * Every live sale price for these offers, limited or not:
+ *   { offer_id: { price_list_id, price, remaining } }   remaining null = no limit.
+ * If several sales apply, the cheapest wins.
+ */
+export async function liveSalePricesForOffers(container: MedusaContainer, offerIds: string[]) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY);
+  if (!offerIds.length) return {};
+  const { data } = await query.graph({
+    entity: "price_list",
+    fields: PRICE_LIST_FIELDS,
+    filters: { type: "sale", status: "active" },
+  });
+  const result: Record<string, { price_list_id: string; price: number; remaining: number | null }> = {};
+  for (const pl of data as unknown as PriceListRow[]) {
+    if (!isLive(pl)) continue;
+    const limits = limitsOf(pl);
+    for (const p of pl.prices ?? []) {
+      const offer = offerOf(p);
+      if (!offer || !offerIds.includes(offer)) continue;
+      const remaining = limits[offer] ? remainingOf(limits[offer])! : null;
+      if (remaining === 0) continue; // sold out: no sale
+      const price = Number(p.amount);
+      if (!result[offer] || price < result[offer].price) result[offer] = { price_list_id: pl.id, price, remaining };
+    }
+  }
+  return result;
+}
+
 /** After an order is placed: count units bought at a limited sale price. */
 export async function recordSaleQuantities(container: MedusaContainer, orderId: string) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY);
@@ -245,10 +274,18 @@ export async function recordSaleQuantities(container: MedusaContainer, orderId: 
   for (const item of items) {
     const offer = String(item.metadata!.offer_id);
     const sale = live[offer];
-    // Only units that were actually charged the sale price count.
-    if (!sale || Math.abs(Number(item.unit_price) - sale.price) > 0.0001) continue;
+    if (!sale) continue;
+    // Only units that were actually charged the sale price count. A line priced
+    // by the cart re-pricing records how many (some at sale, the rest at normal price).
+    const marked = Number(item.metadata?.sale_units);
+    const units = Number.isFinite(marked) && item.metadata?.sale_price_list_id === sale.price_list_id
+      ? Math.min(marked, Number(item.quantity))
+      : Math.abs(Number(item.unit_price) - sale.price) <= 0.0001
+      ? Number(item.quantity)
+      : 0;
+    if (!units) continue;
     const add = byList.get(sale.price_list_id) ?? {};
-    add[offer] = (add[offer] ?? 0) + Number(item.quantity);
+    add[offer] = (add[offer] ?? 0) + units;
     byList.set(sale.price_list_id, add);
   }
 
