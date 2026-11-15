@@ -22,7 +22,7 @@ type Values = {
 }
 type Extra = { outOfCityFee: string; sameCityKm: string; localDays: string; otherDays: string; cutoff: string }
 const EXTRA_FIELDS: { key: keyof Extra; label: string; hint: string; type?: string }[] = [
-  { key: "outOfCityFee", label: "Delivery to other towns, by bus (USD)", hint: "Flat fee when the customer is in another town from the vendor. Distance isn't charged." },
+  { key: "outOfCityFee", label: "Delivery to the bus station, other towns (USD)", hint: "When the customer is in another town: the fee to take the parcel to the bus station in the vendor's town. The customer pays the bus fare to the bus company." },
   { key: "sameCityKm", label: "Same city within (km)", hint: "Towns closer than this to the vendor's town count as the same city (e.g. Chitungwiza for Harare)." },
   { key: "localDays", label: "Default delivery in the vendor's city (working days)", hint: "0 = same day. Vendors can change this for their store or a listing." },
   { key: "otherDays", label: "Default delivery to other towns (working days)", hint: "Weekends don't count. Shown to customers as an estimate." },
@@ -105,7 +105,7 @@ const DeliveryPage = () => {
       <div className="px-6 py-4">
         <Heading>Delivery</Heading>
         <Text size="small" className="text-ui-fg-subtle">
-          Free delivery for big orders, the bus fee for other towns and default delivery times. Changes apply to the shop
+          Free delivery for big orders, the bus station fee for other towns and default delivery times. Changes apply to the shop
           and checkout within a few seconds.
         </Text>
       </div>

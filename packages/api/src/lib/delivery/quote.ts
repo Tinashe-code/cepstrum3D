@@ -18,8 +18,9 @@ const money = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 /** Popup / checkout text for customers in another town from the vendor. */
 export const outOfCityNotice = (fee: number, fromCity?: string | null, toCity?: string | null) =>
   `${fromCity ? `This vendor is in ${fromCity}` : "This vendor is in another town"}${toCity ? `, not ${toCity}` : ""}. ` +
-  `Orders to other towns go on a bus to your town for a flat ${money(fee)} delivery fee, whatever the distance. ` +
-  `We'll let you know when your parcel is on its way. Delivery times are estimates.`;
+  `The ${money(fee)} delivery fee takes your parcel to the bus station${fromCity ? ` in ${fromCity}` : ""} and puts it on a bus to your town. ` +
+  `The bus fare is not included: you pay the bus company whatever they charge when you collect it. ` +
+  `We'll let you know when your parcel is on the bus. Delivery times are estimates.`;
 
 export class DeliveryQuoteError extends Error {}
 
@@ -27,7 +28,8 @@ const roundUp = (amount: number, step: number) => (step > 0 ? Math.ceil(amount /
 
 /**
  * Price of one vendor's delivery to the customer.
- * 0. Customer in another town from the vendor → flat OUT_OF_CITY_FEE (sent by bus).
+ * 0. Customer in another town from the vendor → flat OUT_OF_CITY_FEE: we take the parcel to the
+ *    bus station in the vendor's town; the customer pays the bus fare to the bus company.
  * 1. Whole cart ≥ FREE_DELIVERY_MIN_ORDER (in the listed cities) → free.
  * 2. Every product from this vendor meets its free-delivery rule → free.
  * 3. Otherwise base fee + per-km × road distance (min fee, rounded up).
@@ -51,7 +53,7 @@ export async function quoteDelivery({
 
   if (!(await isSameCity(from, to, settings.googleMapsApiKey, settings.sameCityKm))) {
     const fee = Math.max(0, settings.outOfCityFee);
-    return { amount: fee, free: fee === 0, out_of_city: true, ...(fee === 0 ? { free_reason: "Free bus delivery to your town" } : {}) };
+    return { amount: fee, free: fee === 0, out_of_city: true, ...(fee === 0 ? { free_reason: "Free delivery to the bus station (bus fare not included)" } : {}) };
   }
 
   if (settings.freeMinOrder > 0 && goodsTotal >= settings.freeMinOrder && cityMatches(settings.freeOrderCities, to.city)) {

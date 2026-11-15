@@ -33,9 +33,10 @@ export const ProductDetailsShipping = ({
           <li>Each vendor delivers their own items, so an order from two vendors has two deliveries.</li>
           {settings?.out_of_city_fee !== undefined && (
             <li>
-              Delivery to a town other than the vendor&apos;s goes by bus for a flat $
-              {Number.isInteger(settings.out_of_city_fee) ? settings.out_of_city_fee : settings.out_of_city_fee.toFixed(2)}, whatever
-              the distance.
+              Delivery to a town other than the vendor&apos;s: $
+              {Number.isInteger(settings.out_of_city_fee) ? settings.out_of_city_fee : settings.out_of_city_fee.toFixed(2)} to take
+              your parcel to the bus station in the vendor&apos;s town. The bus fare is not included; you pay the bus company
+              whatever they charge.
             </li>
           )}
           <li>Delivery dates are estimates in working days; weekends don&apos;t count.</li>

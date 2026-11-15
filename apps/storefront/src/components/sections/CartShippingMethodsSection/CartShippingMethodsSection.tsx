@@ -115,7 +115,7 @@ const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShipping
     };
   }, [cart.id, itemsKey, addressKey]);
 
-  // Customers in another town from a vendor: explain the flat bus fee once per address.
+  // Customers in another town from a vendor: explain the bus station fee once per address.
   const outOfCity = (quote?.vendors ?? []).filter(v => v.out_of_city);
   const [busNoticeSeenFor, setBusNoticeSeenFor] = useState<string | null>(null);
   const busNoticeKey = outOfCity.length ? `${cart.id}|${addressKey}|${outOfCity.map(v => v.seller_id).join(',')}` : null;
@@ -250,7 +250,7 @@ const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShipping
   return (
     <div className="bg-ui-bg-interactive rounded-sm border p-4">
       {showBusNotice && (
-        <Modal heading="Delivery to your town by bus" onClose={closeBusNotice} data-testid="bus-delivery-modal">
+        <Modal heading="Delivery to another town" onClose={closeBusNotice} data-testid="bus-delivery-modal">
           <div className="flex flex-col gap-3 px-4 text-sm">
             {outOfCity.map(v => (
               <p key={v.seller_id}>
@@ -334,7 +334,7 @@ const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShipping
                               {v.error
                                 ? v.error
                                 : v.out_of_city
-                                  ? `Bus delivery from ${v.from_city || 'the vendor'} to ${cart.shipping_address?.city || 'your town'}: flat ${convertToLocale({ amount: v.amount ?? 0, currency_code: cart.currency_code })}`
+                                  ? `To the bus station${v.from_city ? ` in ${v.from_city}` : ''}: ${convertToLocale({ amount: v.amount ?? 0, currency_code: cart.currency_code })} · bus fare to ${cart.shipping_address?.city || 'your town'} paid to the bus company`
                                   : v.free
                                     ? `${v.free_reason}`
                                     : `Delivery from ${v.from_city || 'the vendor'} · ${convertToLocale({ amount: v.amount ?? 0, currency_code: cart.currency_code })}`}

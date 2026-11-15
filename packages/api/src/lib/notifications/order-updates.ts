@@ -118,7 +118,7 @@ async function etaText(container: MedusaContainer, o: OrderRow) {
   try {
     const e = await orderDeliveryEstimate(container, o as never, getDeliverySettings());
     if (!e) return "";
-    const how = e.same_city ? "" : `, by bus${o.shipping_address?.city ? ` to ${o.shipping_address.city}` : ""}`;
+    const how = e.same_city ? "" : `, by bus${o.shipping_address?.city ? ` to ${o.shipping_address.city}` : ""}; bus fare paid to the bus company`;
     return `Estimated delivery: ${e.label} (${e.days_label.toLowerCase()}${how})`;
   } catch {
     return "";

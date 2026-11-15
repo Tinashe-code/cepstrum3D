@@ -10,7 +10,7 @@
  *   FREE_DELIVERY_MIN_ORDER=300    whole-cart amount for free delivery (0 = off)
  *   FREE_DELIVERY_ORDER_CITIES=Harare   where that applies, comma separated ("" = anywhere)
  *   GOOGLE_MAPS_API_KEY=...        Geocoding + Routes APIs; without it distances are estimated
- *   OUT_OF_CITY_FEE=3              flat fee when the customer is in another town from the vendor (sent by bus)
+ *   OUT_OF_CITY_FEE=3              customer in another town: fee to take the parcel to the bus station (bus fare paid by the customer)
  *   SAME_CITY_KM=30                towns closer than this to the vendor's town count as the same city
  *   DELIVERY_LOCAL_DAYS=1          default delivery time in the vendor's city, working days (0 = same day)
  *   DELIVERY_OTHER_DAYS=3          default delivery time to other cities by bus, working days

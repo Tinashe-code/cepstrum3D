@@ -38,7 +38,8 @@ export const DeliveryEstimate = ({ offerId }: { offerId?: string | null }) => {
         In {city}: {when(t.local)}
       </p>
       <p className="mt-1 text-secondary">
-        Other towns: {t.other.label} ({t.other.days_label.toLowerCase()}) by bus, flat {money(t.out_of_city_fee)} delivery.
+        Other towns: {t.other.label} ({t.other.days_label.toLowerCase()}) by bus. {money(t.out_of_city_fee)} to the bus station
+        {t.vendor_city ? ` in ${t.vendor_city}` : ""}; you pay the bus fare to the bus company.
       </p>
       <p className="mt-1 text-xs text-secondary">
         Estimates in working days. Orders after {t.cutoff} or at the weekend count from the next working day.

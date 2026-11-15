@@ -313,8 +313,8 @@ const DeliveryTimesPage = () => {
       <div className="px-6 py-4" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <Text size="small" className="text-ui-fg-subtle">
           <strong>In {city}:</strong> same day is possible for orders placed on a weekday before {d.cutoff}. Later orders
-          count from the next working day. <strong>Other towns:</strong> orders go by bus and the customer pays a flat $
-          {d.out_of_city_fee} delivery fee. Your city comes from your shop location below.
+          count from the next working day. <strong>Other towns:</strong> take the parcel to the bus station in {city} and put it on a bus to the
+          customer's town. The customer pays ${d.out_of_city_fee} for this, plus the bus fare to the bus company. Your city comes from your shop location below.
         </Text>
       </div>
       <ShopLocationEditor onCity={(c) => setData((d) => (d ? { ...d, city: c } : d))} />
