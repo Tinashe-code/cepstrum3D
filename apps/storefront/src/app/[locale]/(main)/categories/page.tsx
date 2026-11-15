@@ -141,7 +141,7 @@ async function AllCategories({
         {bot ? (
           <ProductListing showSidebar locale={locale} />
         ) : (
-          <SearchProductsListing locale={locale} />
+          <SearchProductsListing locale={locale} shuffle />
         )}
       </Suspense>
     </main>

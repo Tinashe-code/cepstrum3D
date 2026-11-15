@@ -38,7 +38,10 @@ export const SearchProductsListing = ({
   collection_id,
   seller_id,
   locale = process.env.NEXT_PUBLIC_DEFAULT_REGION,
+  shuffle = false,
 }: {
+  /** Random order (new each time the page is opened) unless the customer picks a sort or searches. */
+  shuffle?: boolean
   category_id?: string | string[]
   collection_id?: string
   seller_id?: string
@@ -53,6 +56,8 @@ export const SearchProductsListing = ({
   const page = +(searchParams.get("page") || 1)
   const sortBy = (searchParams.get("sortBy") as SortOptions | null) || undefined
 
+  // One seed per visit: every page of the listing uses the same random order.
+  const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31))
   const [facets, setFacets] = useState<SearchFacets>(EMPTY_FACETS)
   const [products, setProducts] = useState<HttpTypes.StoreProduct[]>([])
   const [count, setCount] = useState(0)
@@ -97,6 +102,7 @@ export const SearchProductsListing = ({
           page,
           limit: PRODUCT_LIMIT,
           sortBy,
+          shuffleSeed: shuffle ? seed : undefined,
         })
 
         setProducts(result.products)
@@ -111,7 +117,7 @@ export const SearchProductsListing = ({
 
     fetchProducts()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locale, categoryKey, collection_id, seller_id, query, page, sortBy, attributesKey])
+  }, [locale, categoryKey, collection_id, seller_id, query, page, sortBy, attributesKey, shuffle, seed])
 
   if (isLoading && products.length === 0) return <ProductListingSkeleton />
 

@@ -17,7 +17,8 @@ export const HomeProductsCarousel = async ({
     ? []
     : await listProducts({
         countryCode: locale,
-        queryParams: { limit: home ? 4 : undefined, order: "created_at" },
+        // "-created_at" = newest first (plain "created_at" is oldest first).
+        queryParams: { limit: home ? 4 : undefined, order: "-created_at" },
       }).then(({ response }) => response.products)
 
   if (!products.length && !sellerProducts.length) return null

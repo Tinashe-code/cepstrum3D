@@ -215,6 +215,7 @@ export const searchProducts = async ({
   page = 1,
   limit = 12,
   sortBy,
+  shuffleSeed,
 }: {
   query?: string;
   countryCode?: string;
@@ -226,6 +227,8 @@ export const searchProducts = async ({
   page?: number;
   limit?: number;
   sortBy?: SortOptions;
+  /** Random order (same seed = same order, so pages don't repeat products). Ignored with a sort or a search text. */
+  shuffleSeed?: number;
 }): Promise<{
   products: HttpTypes.StoreProduct[];
   count: number;
@@ -238,6 +241,10 @@ export const searchProducts = async ({
   }
 
   const offset = Math.max(page - 1, 0) * limit;
+
+  if (shuffleSeed !== undefined && !sortBy && !query) {
+    return shuffledProducts({ regionId: region.id, category_id, collection_id, seller_id, attributes, offset, limit, page, seed: shuffleSeed });
+  }
   const order = !sortBy || sortBy === 'created_at' ? '-created_at' : undefined;
 
   const hasAttributeFilters =
@@ -272,6 +279,88 @@ export const searchProducts = async ({
 
   return { products: await withRatings(ordered), count, nextPage };
 };
+
+/** Seeded shuffle (mulberry32 + Fisher–Yates): the same seed always gives the same order. */
+const seededShuffle = <T,>(list: T[], seed: number) => {
+  let a = seed >>> 0;
+  const rand = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+};
+
+/**
+ * All products in random order: fetch every matching product id (cheap), shuffle
+ * them with the visitor's seed, then load the full details for this page only.
+ */
+async function shuffledProducts({
+  regionId,
+  category_id,
+  collection_id,
+  seller_id,
+  attributes,
+  offset,
+  limit,
+  page,
+  seed,
+}: {
+  regionId: string;
+  category_id?: string | string[];
+  collection_id?: string | string[];
+  seller_id?: string | string[];
+  attributes?: Record<string, string | string[]>;
+  offset: number;
+  limit: number;
+  page: number;
+  seed: number;
+}) {
+  const filters = {
+    region_id: regionId,
+    category_id,
+    collection_id,
+    seller_id,
+    attributes: attributes && Object.keys(attributes).length ? attributes : undefined,
+  };
+  const headers = { ...(await getAuthHeaders()) };
+  const ids = await (sdk.store.products.query({
+    ...filters,
+    fields: 'id',
+    limit: 2000,
+    fetchOptions: { headers, cache: 'no-cache' },
+  } as never) as unknown as Promise<{ products: { id: string }[]; count: number }>)
+    .then(({ products }) => products.map((p) => p.id))
+    .catch(() => [] as string[]);
+
+  const pageIds = seededShuffle(ids, seed).slice(offset, offset + limit);
+  if (!pageIds.length) return { products: [] as HttpTypes.StoreProduct[], count: ids.length, nextPage: null };
+
+  const { products } = await (sdk.store.products.query({
+    id: pageIds,
+    region_id: regionId,
+    limit: pageIds.length,
+    fields: PRODUCT_LIST_FIELDS,
+    fetchOptions: { headers, cache: 'no-cache' },
+  } as never) as unknown as Promise<{ products: HttpTypes.StoreProduct[] }>).catch(() => ({
+    products: [] as HttpTypes.StoreProduct[],
+  }));
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const ordered = pageIds.map((id) => byId.get(id)).filter(Boolean) as HttpTypes.StoreProduct[];
+
+  return {
+    products: await withRatings(ordered),
+    count: ids.length,
+    nextPage: ids.length > offset + limit ? page + 1 : null,
+  };
+}
 
 /**
  * "Similar items" for a product page: other products in the same category
