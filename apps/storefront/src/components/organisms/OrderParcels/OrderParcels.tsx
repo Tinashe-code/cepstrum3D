@@ -12,8 +12,17 @@ export const OrderParcels = async ({ orders }: { orders: any[] }) => {
     <>
       {orders.map((order) => (
         <div key={order.id} className="w-full mb-8">
-          <div className="border rounded-sm p-4 bg-component-secondary font-semibold text-secondary uppercase">
-            Order #{order.display_id}
+          <div className="border rounded-sm p-4 bg-component-secondary flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-secondary uppercase">Order #{order.display_id}</span>
+            {/* PDF invoice from the vendor (src/app/api/invoice) */}
+            <a
+              href={`/api/invoice/${order.id}`}
+              download
+              className="label-md text-action-on-secondary uppercase underline underline-offset-4 hover:text-accent"
+              data-testid="order-invoice-download"
+            >
+              Download invoice
+            </a>
           </div>
           <div className="border rounded-sm">
             <div className="p-4 border-b">

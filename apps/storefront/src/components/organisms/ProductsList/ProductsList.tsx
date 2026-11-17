@@ -9,7 +9,7 @@ export const ProductsList = ({
   return (
     <>
       {products.map((product) => (
-        <ProductCard key={product.id} product={product} actions />
+        <ProductCard key={product.id} product={product} className="w-full h-full lg:w-full min-w-0" actions />
       ))}
     </>
   )

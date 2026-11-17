@@ -115,7 +115,7 @@ export const ProductCard = ({
               alt={`${productName} image`}
               width={300}
               height={300}
-              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
               className={cn(
                 "object-contain aspect-square w-full object-center h-full transition-transform duration-300 rounded-xs",
                 actions ? "group-hover:scale-[1.03]" : "lg:group-hover:-mt-14",
@@ -128,7 +128,7 @@ export const ProductCard = ({
 
         {onSale && (
           <span
-            className="absolute left-2 top-2 rounded-xs bg-sale px-2 py-1 text-sm font-bold text-white shadow-sm"
+            className="absolute left-1.5 top-1.5 sm:left-2 sm:top-2 rounded-xs bg-sale px-1.5 py-0.5 text-xs sm:px-2 sm:py-1 sm:text-sm font-bold text-white shadow-sm"
             data-testid="product-card-discount-badge"
           >
             -{pctOff}%
@@ -153,14 +153,14 @@ export const ProductCard = ({
         )}
       </div>
 
-      <div className="flex flex-col gap-2 p-3 flex-1" data-testid="product-card-info">
+      <div className="flex flex-col gap-1.5 p-2 sm:gap-2 sm:p-3 flex-1" data-testid="product-card-info">
         <LocalizedClientLink
           href={href}
           aria-label={`Go to ${productName} page`}
           title={productName}
         >
           <h3
-            className="heading-xs normal-case line-clamp-2 min-h-[2.5em] hover:text-accent"
+            className="text-[13px] leading-[18px] sm:text-[14px] sm:leading-[22px] font-medium normal-case line-clamp-2 min-h-[2.6em] hover:text-accent"
             data-testid="product-card-title"
           >
             {product.title}
@@ -182,7 +182,7 @@ export const ProductCard = ({
             <>
               {pricesVary && <span className="text-sm text-secondary">From</span>}
               <p
-                className="text-2xl font-bold leading-none text-sale"
+                className="text-lg sm:text-2xl font-bold leading-none text-sale"
                 data-testid="product-card-current-price"
               >
                 {price.calculated_price}
@@ -196,7 +196,7 @@ export const ProductCard = ({
                     {price.original_price}
                   </p>
                   <span
-                    className="rounded-xs bg-sale/10 px-1.5 py-0.5 text-xs font-bold text-sale"
+                    className="hidden sm:inline rounded-xs bg-sale/10 px-1.5 py-0.5 text-xs font-bold text-sale"
                     data-testid="product-card-percent-off"
                   >
                     {pctOff}% OFF
@@ -210,7 +210,7 @@ export const ProductCard = ({
         </div>
 
         {hasOptions && (
-          <p className="flex items-center gap-2 text-sm text-secondary" data-testid="product-card-more-options">
+          <p className="flex items-center gap-1.5 text-xs sm:gap-2 sm:text-sm text-secondary" data-testid="product-card-more-options">
             {coloursVary ? (
               <>
                 <MultiColourIcon />
@@ -222,7 +222,7 @@ export const ProductCard = ({
           </p>
         )}
 
-        <FreeDeliveryBadge metadata={storeProduct.metadata} />
+        <FreeDeliveryBadge metadata={storeProduct.metadata} className="text-[11px] leading-tight sm:text-[13px]" />
 
         {actions && (
           <div className="mt-auto pt-1">
@@ -230,10 +230,11 @@ export const ProductCard = ({
               // Choosing colour/size happens on the product page (Takealot-style).
               <LocalizedClientLink
                 href={href}
-                className="flex w-full items-center justify-center rounded-sm border-2 border-accent px-4 py-2 text-sm font-bold uppercase text-accent transition-colors hover:bg-accent hover:text-white"
+                className="flex w-full items-center justify-center rounded-sm border-2 border-accent px-2 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm font-bold uppercase text-accent transition-colors hover:bg-accent hover:text-white"
                 data-testid="product-card-shop-options"
               >
-                Shop all options
+                <span className="sm:hidden">See options</span>
+                <span className="hidden sm:inline">Shop all options</span>
               </LocalizedClientLink>
             ) : (
               <AddToCartButton
@@ -305,7 +306,7 @@ function AddToCartButton({
       onClick={handleClick}
       disabled={!available || isAddingItem}
       loading={adding}
-      className="w-full uppercase py-2.5 flex justify-center"
+      className="w-full uppercase py-1.5 text-xs sm:py-2.5 sm:text-base flex justify-center"
       data-testid="product-card-add-to-cart"
     >
       {available ? "Add to cart" : "Not available"}
@@ -340,7 +341,7 @@ function WishlistButton({
       aria-pressed={saved}
       aria-label={saved ? `Remove ${productName} from favourites` : `Add ${productName} to favourites`}
       title={loggedIn ? (saved ? "Remove from favourites" : "Add to favourites") : "Log in to save favourites"}
-      className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-sm transition-transform hover:scale-110"
+      className="absolute right-1.5 top-1.5 sm:right-2 sm:top-2 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-white/90 shadow-sm transition-transform hover:scale-110"
       data-testid="product-card-wishlist"
     >
       {saved ? (
