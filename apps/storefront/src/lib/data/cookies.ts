@@ -93,6 +93,24 @@ export const hasExpiredLogin = async () => {
   return !!token && isTokenExpired(token);
 };
 
+/** Order placed without an account: remembered so it can be added to the account they create or log in to. */
+export const setGuestOrderGroup = async (id: string) => {
+  const cookies = await nextCookies();
+  cookies.set('_guest_order_group', id, {
+    maxAge: 60 * 60 * 24 * 30,
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: process.env.NODE_ENV === 'production'
+  });
+};
+
+export const getGuestOrderGroup = async () => (await nextCookies()).get('_guest_order_group')?.value ?? null;
+
+export const removeGuestOrderGroup = async () => {
+  const cookies = await nextCookies();
+  cookies.set('_guest_order_group', '', { maxAge: -1 });
+};
+
 export const removeCartId = async () => {
   const cookies = await nextCookies();
   cookies.set('_medusa_cart_id', '', {

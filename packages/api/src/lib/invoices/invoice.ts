@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import PDFDocument from "pdfkit";
 import { sellerDeliveryInfo } from "../delivery/timeline";
 import { siteName, storefrontUrl } from "../notifications/layout";
+import { defaultPrefix, ensureInvoiceNumber, formatInvoiceNumber } from "./numbering";
 
 /**
  * PDF invoice for one vendor order (an order on Cepstrum3D is split per vendor,
@@ -12,8 +13,7 @@ import { siteName, storefrontUrl } from "../notifications/layout";
  * left, "Invoice" + number + balance due top right, bill-to and dates, a line
  * table (#, Description, Qty, Rate, Amount), totals, "Thanks for your business."
  *
- * Invoice number: <PREFIX>-<order number, 6 digits>, e.g. EZD-000007.
- * PREFIX = seller.metadata.invoice_prefix, else the first 3 letters of the store name.
+ * Invoice number: the vendor's own running sequence, e.g. EZD-000177 (see ./numbering.ts).
  */
 
 type Address = {
@@ -42,6 +42,7 @@ export type InvoiceOrder = {
   created_at: string | Date;
   email?: string | null;
   customer_id?: string | null;
+  metadata?: Record<string, unknown> | null;
   currency_code: string;
   total?: number;
   item_total?: number;
@@ -72,6 +73,7 @@ const FIELDS = [
   "created_at",
   "email",
   "customer_id",
+  "metadata",
   "currency_code",
   "total",
   "item_total",
@@ -110,10 +112,9 @@ export async function loadInvoiceOrder(container: MedusaContainer, orderId: stri
 }
 
 export function invoiceNumber(o: InvoiceOrder) {
-  const set = String(o.seller?.metadata?.invoice_prefix ?? "").trim();
-  const fromName = (o.seller?.name ?? "INV").replace(/[^A-Za-z]/g, "").slice(0, 3);
-  const prefix = (set || fromName || "INV").toUpperCase().slice(0, 8);
-  return `${prefix}-${String(o.display_id).padStart(6, "0")}`;
+  if (o.metadata?.invoice_number) return String(o.metadata.invoice_number);
+  // Only when numbering failed: fall back to the order number.
+  return formatInvoiceNumber(String(o.seller?.metadata?.invoice_prefix ?? "") || defaultPrefix(o.seller?.name), o.display_id);
 }
 
 const money = (n: number, currency: string) => {
@@ -329,7 +330,12 @@ export async function renderInvoicePdf(container: MedusaContainer, o: InvoiceOrd
 export const invoiceFileName = (o: InvoiceOrder) => `${invoiceNumber(o)}.pdf`;
 
 /** Send the PDF for an order the caller is allowed to see. */
-export async function sendInvoice(container: MedusaContainer, o: InvoiceOrder, res: { setHeader: (k: string, v: string) => void; send: (b: Buffer) => void }) {
+export async function sendInvoice(container: MedusaContainer, order: InvoiceOrder, res: { setHeader: (k: string, v: string) => void; send: (b: Buffer) => void }) {
+  let o = order;
+  if (!o.metadata?.invoice_number) {
+    const n = await ensureInvoiceNumber(container, o.id).catch(() => null);
+    if (n) o = { ...o, metadata: { ...(o.metadata ?? {}), invoice_number: n } };
+  }
   const pdf = await renderInvoicePdf(container, o);
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", `attachment; filename="${invoiceFileName(o)}"`);

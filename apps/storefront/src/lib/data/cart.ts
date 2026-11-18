@@ -14,6 +14,7 @@ import {
   getCacheTag,
   getCartId,
   hasExpiredLogin,
+  setGuestOrderGroup,
   removeCartId,
   setCartId
 } from './cookies';
@@ -383,8 +384,14 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
     const lng = Number(formData.get('shipping_address.lng'));
     data.shipping_address.metadata =
       formData.get('shipping_address.lat') && Number.isFinite(lat) && Number.isFinite(lng)
-        ? { lat, lng, place_id: formData.get('shipping_address.place_id') || undefined }
-        : { lat: null, lng: null, place_id: null };
+        ? {
+            lat,
+            lng,
+            place_id: formData.get('shipping_address.place_id') || undefined,
+            // "gps" = the customer's phone location, "place" = picked from Google search
+            location_source: formData.get('shipping_address.location_source') || undefined
+          }
+        : { lat: null, lng: null, place_id: null, location_source: null };
 
     data.billing_address = data.shipping_address;
 
@@ -416,6 +423,12 @@ export async function placeOrder(cartId?: string) {
     ...(await getAuthHeaders())
   };
 
+  // Logged in but the cart was started as a guest: put it on the account first,
+  // otherwise the order is saved to the guest and missing from "My orders".
+  if ((headers as Record<string, string>).authorization) {
+    await sdk.store.carts.$id.customer.mutate({ $id: id, fetchOptions: { headers } } as never).catch(() => undefined);
+  }
+
   const res = await sdk.store.carts.$id.complete
     .mutate({ $id: id, fetchOptions: { headers } })
     .then(data => ({ ok: true, error: null, data: data as any }))
@@ -428,6 +441,13 @@ export async function placeOrder(cartId?: string) {
     revalidatePath('/user/reviews');
     revalidatePath('/user/orders');
     removeCartId();
+    // No account: the account order page needs a login, which made guests
+    // think the order failed and order again. Show a public confirmation
+    // instead and remember the order so it joins the account they create.
+    if (!(headers as Record<string, string>).authorization) {
+      await setGuestOrderGroup(res.data.order_group.id);
+      redirect(`/order-confirmed/${res.data.order_group.id}`);
+    }
     // The completed cart splits into one order group (many per-seller orders).
     // Send the shopper to the order-group detail page, which renders every
     // child order + aggregated totals. `order_group.id` is always present;

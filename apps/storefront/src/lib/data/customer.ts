@@ -1,7 +1,7 @@
 'use server';
 
 import { HttpTypes } from '@medusajs/types';
-import { revalidateTag } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 import { sdk } from '../client';
@@ -10,8 +10,10 @@ import {
   getCacheOptions,
   getCacheTag,
   getCartId,
+  getGuestOrderGroup,
   removeAuthToken,
   removeCartId,
+  removeGuestOrderGroup,
   setAuthToken
 } from './cookies';
 
@@ -99,6 +101,7 @@ export async function signup(formData: FormData) {
     revalidateTag(customerCacheTag);
 
     await transferCart();
+    await claimGuestOrder();
 
     return createdCustomer;
   } catch (error: any) {
@@ -117,6 +120,8 @@ export async function login(formData: FormData) {
     await setAuthToken(token as string);
     const customerCacheTag = await getCacheTag('customers');
     revalidateTag(customerCacheTag);
+    await transferCart().catch(() => undefined);
+    await claimGuestOrder();
 
     return { success: true };
   } catch (error: unknown) {
@@ -138,6 +143,36 @@ export async function signout() {
   const cartCacheTag = await getCacheTag('carts');
   revalidateTag(cartCacheTag);
   redirect(`/`);
+}
+
+/**
+ * An order placed in this browser without an account → add it to the account
+ * just created or logged in to (the backend checks the email matches).
+ */
+export async function claimGuestOrder() {
+  const groupId = await getGuestOrderGroup();
+  if (!groupId) return;
+  const headers = await getAuthHeaders();
+  if (!('authorization' in headers)) return;
+  try {
+    const res = await fetch(`${process.env.MEDUSA_BACKEND_URL || 'http://localhost:9000'}/store/guest-orders/${groupId}/claim`, {
+      method: 'POST',
+      headers: {
+        ...headers,
+        'content-type': 'application/json',
+        'x-publishable-api-key': process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || ''
+      },
+      cache: 'no-store'
+    });
+    // Done, or can't ever be claimed by this account: forget it. Network trouble: try again next login.
+    if (res.ok || (res.status >= 400 && res.status < 500)) await removeGuestOrderGroup();
+    if (res.ok) {
+      revalidatePath('/user/orders');
+      revalidateTag(await getCacheTag('orders'));
+    }
+  } catch {
+    // keep the cookie and try again at the next login
+  }
 }
 
 export async function transferCart() {

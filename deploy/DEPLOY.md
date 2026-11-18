@@ -47,6 +47,7 @@ Then, on the server:
 
 ```bash
 ssh ubuntu@YOUR_SERVER_IP
+ssh ubuntu@84.12.84.158
 git clone https://github.com/YOU/cepstrum3d.git /tmp/c3d      # or upload the code with scp
 bash /tmp/c3d/deploy/setup-server.sh
 ```

@@ -255,9 +255,10 @@ export async function recordSaleQuantities(container: MedusaContainer, orderId: 
   const { data } = await query.graph({
     entity: "order",
     // On orders the quantity lives on the item's detail record.
-    fields: ["id", "items.quantity", "items.detail.quantity", "items.unit_price", "items.metadata"],
+    fields: ["id", "metadata", "items.quantity", "items.detail.quantity", "items.unit_price", "items.metadata"],
     filters: { id: orderId },
   });
+  if (((data[0] as { metadata?: Record<string, unknown> })?.metadata ?? {}).sale_counted) return; // counted already
   type Row = { quantity?: number; detail?: { quantity?: number }; unit_price: number; metadata?: Record<string, unknown> };
   const items = ((data[0] as { items?: Row[] })?.items ?? [])
     .filter((i) => i.metadata?.offer_id)
@@ -301,6 +302,64 @@ export async function recordSaleQuantities(container: MedusaContainer, orderId: 
     // A variant that just sold out goes back to its normal price in the shop.
     if (Object.keys(sold).some((o) => remainingOf(limits[o]) === 0)) await revalidateStorefront();
   }
+  // Remember what this order took, so a cancellation can give it back exactly.
+  if (byList.size) await mergeOrderMetadata(container, orderId, { sale_counted: Object.fromEntries(byList) });
+}
+
+/** Add keys to order.metadata in one statement (other code writes other keys at the same time). */
+async function mergeOrderMetadata(container: MedusaContainer, orderId: string, patch: Record<string, unknown>) {
+  const k = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+  await k.raw(`UPDATE "order" SET metadata = COALESCE(metadata, '{}'::jsonb) || ?::jsonb WHERE id = ?`, [JSON.stringify(patch), orderId]);
+}
+
+/**
+ * Order cancelled (by anyone, or not collected in time): give its sale units
+ * back so other customers can buy them at the sale price. Uses what was
+ * recorded when the order was placed (order.metadata.sale_counted), else the
+ * sale units marked on its lines. Runs once per order (sale_released).
+ */
+export async function releaseSaleQuantities(container: MedusaContainer, orderId: string) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY);
+  const { data } = await query.graph({
+    entity: "order",
+    fields: ["id", "metadata", "items.metadata"],
+    filters: { id: orderId },
+  });
+  const order = data[0] as { metadata?: Record<string, unknown> | null; items?: { metadata?: Record<string, unknown> | null }[] } | undefined;
+  if (!order) return;
+  const meta = (order.metadata ?? {}) as Record<string, unknown>;
+  if (meta.sale_released) return;
+
+  let taken = (meta.sale_counted ?? null) as Record<string, Record<string, number>> | null;
+  if (!taken) {
+    taken = {};
+    for (const i of order.items ?? []) {
+      const m = i.metadata ?? {};
+      const units = Number(m.sale_units);
+      if (!m.sale_price_list_id || !m.offer_id || !Number.isFinite(units) || units <= 0) continue;
+      const pl = String(m.sale_price_list_id);
+      taken[pl] = { ...(taken[pl] ?? {}), [String(m.offer_id)]: (taken[pl]?.[String(m.offer_id)] ?? 0) + units };
+    }
+  }
+
+  const pricing = container.resolve(Modules.PRICING);
+  let reopened = false;
+  for (const [priceListId, byOffer] of Object.entries(taken)) {
+    const pl = await loadPriceList(container, priceListId).catch(() => null);
+    if (!pl) continue;
+    const limits = { ...limitsOf(pl) };
+    const offers = Object.keys(byOffer).filter((o) => limits[o]);
+    if (!offers.length) continue;
+    for (const o of offers) {
+      if (remainingOf(limits[o]) === 0) reopened = true;
+      limits[o] = { ...limits[o], sold: Math.max(0, limits[o].sold - Number(byOffer[o] || 0)) };
+    }
+    await pricing.updatePriceLists([{ id: pl.id, metadata: { ...(pl.metadata ?? {}), sale_limits: limits } }]);
+    await syncMaxQuantities(container, pl, limits, offers);
+  }
+  await mergeOrderMetadata(container, orderId, { sale_released: true });
+  // A sale that had sold out is back on in the shop.
+  if (reopened) await revalidateStorefront();
 }
 
 /**

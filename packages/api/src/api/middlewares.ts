@@ -93,6 +93,12 @@ async function guardPodCartCompletion(req: MedusaRequest, _res: MedusaResponse, 
 
 export default defineMiddlewares({
   routes: [
+    // ---- Guest checkout (src/lib/orders/guest-orders): claim into an account
+    {
+      method: ["POST"],
+      matcher: "/store/guest-orders/:id/claim",
+      middlewares: [authenticate("customer", ["session", "bearer"])],
+    },
     // ---- Invoices (src/lib/invoices): customers download their own
     {
       method: ["GET"],

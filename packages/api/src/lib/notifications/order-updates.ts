@@ -3,7 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { money, renderEmail, siteName, storefrontUrl, vendorPortalUrl } from "./layout";
 import { emailTo, inboxCustomerId, inboxFor, sendNotifications } from "./send";
 import { getDeliverySettings } from "../delivery/settings";
-import { orderDeliveryEstimate } from "../delivery/timeline";
+import { orderDeliveryEstimate, sellerDeliveryInfo } from "../delivery/timeline";
 
 /**
  * Order emails + in-store messages.
@@ -289,6 +289,7 @@ export async function notifyOrderCanceled(container: MedusaContainer, orderId: s
   if (!o) return [];
   const no = `#${o.display_id}`;
   const byCustomer = (o.metadata ?? {}).canceled_by === "customer";
+  const notCollected = (o.metadata ?? {}).canceled_by === "not_collected";
   const resource = { id: o.id, type: "order" };
   const list: CreateNotificationDTO[] = [];
 
@@ -296,6 +297,8 @@ export async function notifyOrderCanceled(container: MedusaContainer, orderId: s
   const cTitle = `Order ${no} has been cancelled`;
   const cBody = byCustomer
     ? `As you asked, your order from ${o.seller?.name ?? "the vendor"} has been cancelled.`
+    : notCollected
+    ? `Your order from ${o.seller?.name ?? "the vendor"} wasn't collected within ${pickupHours()} hours, so it has been cancelled and the items released for other customers. You're welcome to order again.`
     : `Your order from ${o.seller?.name ?? "the vendor"} has been cancelled. If you didn't expect this, reply to this email or contact us.`;
   const cEmail = renderEmail({
     heading: cTitle,
@@ -310,11 +313,13 @@ export async function notifyOrderCanceled(container: MedusaContainer, orderId: s
 
   // vendor
   if (o.seller?.email) {
-    const vTitle = `Order ${no} was cancelled${byCustomer ? " by the customer" : ""}`;
+    const vTitle = `Order ${no} was cancelled${byCustomer ? " by the customer" : notCollected ? ": not collected" : ""}`;
     const vEmail = renderEmail({
       heading: vTitle,
       intro: byCustomer
         ? `${customerName(o)} cancelled order ${no}. Please don't send it. Reserved stock has been released.`
+        : notCollected
+        ? `${customerName(o)} didn't collect order ${no} within ${pickupHours()} hours, so it was cancelled automatically. The stock (and any sale quantity) is available to other customers again.`
         : `Order ${no} was cancelled. Please don't send it. Reserved stock has been released.`,
       rows: itemRows(o),
       button: { text: "Open the order", url: `${vendorPortalUrl()}/orders/${o.id}` },
@@ -323,4 +328,55 @@ export async function notifyOrderCanceled(container: MedusaContainer, orderId: s
     list.push(emailTo(o.seller.email, "vendor-order-canceled", { subject: vTitle, ...vEmail }, resource));
   }
   return sendNotifications(container, list, `Order ${o.display_id} cancelled`);
+}
+
+// ---------------------------------------------------------------- collection orders: reminders
+
+/** Hours a "collect from vendor" order is kept before it's cancelled (PICKUP_EXPIRE_HOURS, default 48). */
+export const pickupHours = () => Math.max(1, Number(process.env.PICKUP_EXPIRE_HOURS || 48));
+
+/** "Collect by Thu 19 Nov, 14:30" (Harare time). */
+export const harareDeadline = (d: Date) => {
+  const h = new Date(d.getTime() + 2 * 3600_000);
+  const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][h.getUTCDay()];
+  const mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][h.getUTCMonth()];
+  return `${day} ${h.getUTCDate()} ${mon}, ${String(h.getUTCHours()).padStart(2, "0")}:${String(h.getUTCMinutes()).padStart(2, "0")}`;
+};
+
+/** Email + in-store message: "please collect your order by …, or it will be cancelled". */
+export async function notifyPickupReminder(container: MedusaContainer, orderId: string, deadline: Date, final: boolean) {
+  const o = await loadOrder(container, orderId);
+  if (!o?.email) return [];
+  const no = `#${o.display_id}`;
+  const by = harareDeadline(deadline);
+  const sellerName = o.seller?.name ?? "the vendor";
+  const info = o.seller?.id ? (await sellerDeliveryInfo(container, [o.seller.id]).catch(() => ({}) as never))[o.seller.id] : undefined;
+  const where = [info?.address?.address_1, info?.address?.city].filter(Boolean).join(", ");
+  const lat = Number((info?.address?.metadata as Record<string, unknown> | undefined)?.lat);
+  const lng = Number((info?.address?.metadata as Record<string, unknown> | undefined)?.lng);
+  const map = Number.isFinite(lat) && Number.isFinite(lng) && (info?.address?.metadata as any)?.lat != null
+    ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`
+    : null;
+
+  const title = final ? `Last reminder: collect order ${no} by ${by}` : `Please collect order ${no} by ${by}`;
+  const body = final
+    ? `Your order from ${sellerName} is still waiting for you. If it isn't collected by ${by}, it will be cancelled and the items released to other customers.`
+    : `Your order from ${sellerName} is waiting for collection. Please collect it by ${by}. Orders not collected within ${pickupHours()} hours are cancelled automatically.`;
+  const email = renderEmail({
+    heading: title,
+    intro: body,
+    paragraphs: [
+      where ? `Collect from: ${sellerName}, ${where}.` : `Collect from: ${sellerName}.`,
+      "Can't make it? Reply to this email or contact the vendor so they know.",
+    ],
+    rows: itemRows(o),
+    extraHtml: map ? `<p style="margin:12px 0 0"><a href="${map}" style="color:#ea580c">Directions on Google Maps</a></p>` : "",
+    button: { text: "View your order", url: customerOrderLink(o) },
+    footer: `You're receiving this because you placed order ${no} on ${siteName()} for collection.`,
+  });
+  const resource = { id: o.id, type: "order" };
+  const list: CreateNotificationDTO[] = [emailTo(o.email, "order-pickup-reminder", { subject: title, ...email }, resource, o.customer_id)];
+  const inbox = await inboxCustomerId(container, o.email, o.customer_id);
+  if (inbox) list.push(inboxFor(inbox, "order-pickup-reminder", { title, body, link: customerOrderLink(o), stage: "reminder" }, resource));
+  return sendNotifications(container, list, `Order ${o.display_id} collection reminder`);
 }
