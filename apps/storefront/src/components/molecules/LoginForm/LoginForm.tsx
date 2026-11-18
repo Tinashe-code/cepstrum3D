@@ -15,7 +15,7 @@ import { toast } from '@/lib/helpers/toast';
 
 import { LoginFormData, loginFormSchema } from './schema';
 
-export const LoginForm = () => {
+export const LoginForm = ({ next = '/user' }: { next?: string }) => {
   const methods = useForm<LoginFormData>({
     resolver: zodResolver(loginFormSchema),
     defaultValues: {
@@ -26,12 +26,12 @@ export const LoginForm = () => {
 
   return (
     <FormProvider {...methods}>
-      <Form />
+      <Form next={next} />
     </FormProvider>
   );
 };
 
-const Form = () => {
+const Form = ({ next }: { next: string }) => {
   const [isAuthError, setIsAuthError] = useState(false);
   const {
     handleSubmit,
@@ -51,14 +51,14 @@ const Form = () => {
     const res = await login(formData);
 
     if (res.success) {
-      router.push('/user');
       await transferCart();
+      setIsAuthError(false);
+      // Back to where they were going (e.g. checkout)
+      router.push(next);
+      router.refresh();
     } else {
       toast.error({ title: res.message || 'An error occurred. Please try again.' });
     }
-
-    setIsAuthError(false);
-    router.push('/user');
   };
 
   const clearApiError = () => {
@@ -71,6 +71,9 @@ const Form = () => {
     }
     if (isSessionRequired) {
       return 'Please log in to continue.';
+    }
+    if (next.startsWith('/checkout')) {
+      return 'Log in or create an account to check out. Your cart is saved.';
     }
     return null;
   };
@@ -151,7 +154,7 @@ const Form = () => {
             Don&apos;t have an account yet?
           </h2>
           <Link
-            href="/register"
+            href={next !== '/user' ? `/register?next=${encodeURIComponent(next)}` : '/register'}
             data-testid="login-register-link"
           >
             <Button

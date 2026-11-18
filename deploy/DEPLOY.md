@@ -50,6 +50,7 @@ ssh ubuntu@YOUR_SERVER_IP
 ssh ubuntu@84.12.84.158
 git clone https://github.com/YOU/cepstrum3d.git /tmp/c3d      # or upload the code with scp
 bash /tmp/c3d/deploy/setup-server.sh
+sudo -u cepstrum bash /opt/cepstrum3d/deploy/deploy.sh --pull
 ```
 
 ## 3. The database

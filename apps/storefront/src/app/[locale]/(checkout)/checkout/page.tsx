@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 
 import { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 
 import PaymentWrapper from '@/components/organisms/PaymentContainer/PaymentWrapper';
 import { CartAddressSection } from '@/components/sections/CartAddressSection/CartAddressSection';
@@ -36,9 +36,14 @@ async function CheckoutPageContent({}) {
     return notFound();
   }
 
+  // Checkout needs an account (like Takealot/Amazon): log in or sign up first, then come back.
+  const customer = await retrieveCustomer();
+  if (!customer) {
+    redirect('/login?next=%2Fcheckout');
+  }
+
   const shippingMethods = await listCartShippingMethods(cart.id, false);
   const paymentMethods = await listCartPaymentMethods(cart.region?.id ?? '');
-  const customer = await retrieveCustomer();
 
   return (
     <PaymentWrapper cart={cart}>

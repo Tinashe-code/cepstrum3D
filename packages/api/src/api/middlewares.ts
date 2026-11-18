@@ -1,3 +1,4 @@
+import { requireAccountAndPhone } from "../lib/checkout/require-account";
 import { defineMiddlewares } from "@medusajs/medusa";
 import { authenticate } from "@medusajs/framework/http";
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
@@ -167,7 +168,7 @@ export default defineMiddlewares({
     {
       method: ["POST"],
       matcher: "/store/carts/:id/complete",
-      middlewares: [quantityPricesBeforeCheckout, guardPodCartCompletion, guardSaleLimits, guardRecipientCodesAtCheckout, guardBlockedOffersAtCheckout],
+      middlewares: [authenticate("customer", ["session", "bearer"]), requireAccountAndPhone, quantityPricesBeforeCheckout, guardPodCartCompletion, guardSaleLimits, guardRecipientCodesAtCheckout, guardBlockedOffersAtCheckout],
     },
     {
       // "Fulfillment" filter on the admin and vendor order lists. Wildcard matchers

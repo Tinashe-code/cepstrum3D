@@ -273,11 +273,16 @@ const ShippingAddress = ({
           data-testid="shipping-email-input"
         />
         <Input
-          label="Phone"
+          label="Phone (we'll call you about delivery)"
           name="shipping_address.phone"
+          type="tel"
           autoComplete="tel"
           value={formData["shipping_address.phone"]}
           onChange={handleChange}
+          required
+          pattern="[+]?[0-9 ()-]{9,20}"
+          title="Enter a phone number we can call, e.g. 0771 234 567 or +263 771 234 567."
+          placeholder="e.g. 0771 234 567"
           data-testid="shipping-phone-input"
         />
       </div>

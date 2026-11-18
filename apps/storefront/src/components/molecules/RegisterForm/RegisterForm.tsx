@@ -14,10 +14,11 @@ import { signup } from "@/lib/data/customer"
 import { useState } from "react"
 import { Container } from "@medusajs/ui"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { PasswordValidator } from "@/components/cells/PasswordValidator/PasswordValidator"
 import { toast } from "@/lib/helpers/toast"
 
-export const RegisterForm = () => {
+export const RegisterForm = ({ next = "/user" }: { next?: string }) => {
   const methods = useForm<RegisterFormData>({
     resolver: zodResolver(registerFormSchema),
     defaultValues: {
@@ -31,12 +32,12 @@ export const RegisterForm = () => {
 
   return (
     <FormProvider {...methods}>
-      <Form />
+      <Form next={next} />
     </FormProvider>
   )
 }
 
-const Form = () => {
+const Form = ({ next }: { next: string }) => {
   const [passwordError, setPasswordError] = useState({
     isValid: false,
     lower: false,
@@ -45,6 +46,7 @@ const Form = () => {
     symbolOrDigit: false,
   })
 
+  const router = useRouter()
   const {
     handleSubmit,
     register,
@@ -71,7 +73,11 @@ const Form = () => {
       // Temporary solution. Check also for status code when it's fixed by backend
       const errorMessage = res.toLowerCase().includes('error: identity with email already exists') ? 'It seems the email you entered is already associated with another account. Please log in instead.' : res
       toast.error({ title: errorMessage})
+      return
     }
+    // Account created: carry on (e.g. back to checkout)
+    router.push(next)
+    router.refresh()
   }
 
   return (
@@ -80,6 +86,11 @@ const Form = () => {
         <h1 className="heading-md text-primary uppercase mb-8">
           Create account
         </h1>
+        {next.startsWith("/checkout") && (
+          <p className="mb-6 text-sm text-secondary" data-testid="register-checkout-note">
+            Create an account to check out. It takes a minute and your cart is saved. We'll use your phone number to call you about delivery.
+          </p>
+        )}
         <form onSubmit={handleSubmit(submit)} data-testid="register-form">
           <div className="flex flex-col md:flex-row gap-4 mb-4">
             <LabeledInput
@@ -147,7 +158,7 @@ const Form = () => {
         <h2 className="heading-md text-primary uppercase mb-8">
           Already have an account?
         </h2>
-        <Link href="/login" data-testid="register-login-link">
+        <Link href={next !== "/user" ? `/login?next=${encodeURIComponent(next)}` : "/login"} data-testid="register-login-link">
           <Button
             variant="tonal"
             className="w-full flex justify-center mt-8 uppercase"

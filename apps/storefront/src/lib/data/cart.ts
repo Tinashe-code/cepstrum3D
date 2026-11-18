@@ -363,6 +363,12 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
       throw new Error('No existing cart found when setting addresses');
     }
 
+    // We call customers about delivery, so a phone number is required.
+    const phone = String(formData.get('shipping_address.phone') ?? '').replace(/[\s()-]/g, '');
+    if (!/^\+?\d{9,15}$/.test(phone)) {
+      throw new Error('Please enter a phone number we can call about your delivery, e.g. 0771 234 567.');
+    }
+
     const data = {
       shipping_address: {
         first_name: formData.get('shipping_address.first_name'),
@@ -374,7 +380,7 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
         city: formData.get('shipping_address.city'),
         country_code: formData.get('shipping_address.country_code'),
         province: formData.get('shipping_address.province'),
-        phone: formData.get('shipping_address.phone')
+        phone
       },
       email: formData.get('email')
     } as any;
