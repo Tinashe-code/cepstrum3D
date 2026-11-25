@@ -444,6 +444,12 @@ export async function placeOrder(cartId?: string) {
   revalidateTag(cartCacheTag);
 
   if (res.data?.order_group) {
+    // Redirect to a path that already has the country code (/zw/...). Without it
+    // the shop's middleware answers Next's internal "render the next page"
+    // request with a redirect to the public address, Node drops the login
+    // cookie on that hop, and the customer was shown the login page right
+    // after their order went through.
+    const locale = (process.env.NEXT_PUBLIC_DEFAULT_REGION || 'zw').toLowerCase();
     revalidatePath('/user/reviews');
     revalidatePath('/user/orders');
     removeCartId();
@@ -452,13 +458,13 @@ export async function placeOrder(cartId?: string) {
     // instead and remember the order so it joins the account they create.
     if (!(headers as Record<string, string>).authorization) {
       await setGuestOrderGroup(res.data.order_group.id);
-      redirect(`/order-confirmed/${res.data.order_group.id}`);
+      redirect(`/${locale}/order-confirmed/${res.data.order_group.id}`);
     }
     // The completed cart splits into one order group (many per-seller orders).
     // Send the shopper to the order-group detail page, which renders every
     // child order + aggregated totals. `order_group.id` is always present;
     // `orders[0].id` is not (the complete route omits `orders` from its fields).
-    redirect(`/user/orders/${res.data.order_group.id}`);
+    redirect(`/${locale}/user/orders/${res.data.order_group.id}`);
   }
 
   return res;
