@@ -3,6 +3,7 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils";
 import { refreshCartItemsWorkflow } from "@medusajs/medusa/core-flows";
 import { liveSalePricesForOffers } from "./sale-limits";
+import { applyVariantThumbnails } from "../catalog/variant-thumbnails";
 
 /**
  * Quantity price ranges ("1–3: $10 each, 4 and above: $9 each").
@@ -181,7 +182,10 @@ export function quantityPricesAfterCartChange(req: MedusaRequest, res: MedusaRes
   const json = res.json.bind(res);
   res.json = ((body: unknown) => {
     if (res.statusCode >= 400 || !cartId) return json(body);
-    applyQuantityPrices(req.scope, cartId)
+    // The chosen variant's picture on the line (not the product's main one), then prices.
+    applyVariantThumbnails(req.scope, cartId)
+      .catch((e) => req.scope.resolve(ContainerRegistrationKeys.LOGGER).error(`[cart thumbnails] ${(e as Error).message}`))
+      .then(() => applyQuantityPrices(req.scope, cartId))
       .catch((e) => req.scope.resolve(ContainerRegistrationKeys.LOGGER).error(`[cart pricing] ${(e as Error).message}`))
       .finally(() => json(body));
     return res;
@@ -196,6 +200,8 @@ export function quantityPricesAfterCartChange(req: MedusaRequest, res: MedusaRes
  */
 export async function quantityPricesBeforeCheckout(req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) {
   try {
+    // Carts filled before variant pictures were set on lines get them now, so the order has them.
+    if (req.params.id) await applyVariantThumbnails(req.scope, req.params.id).catch(() => 0);
     const up = req.params.id ? await applyQuantityPrices(req.scope, req.params.id) : [];
     if (up.length) {
       return next(
