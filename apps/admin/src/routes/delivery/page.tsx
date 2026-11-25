@@ -53,7 +53,7 @@ const DeliveryPage = () => {
       sameCityKm: String(s.current.sameCityKm ?? ""),
       localDays: String(s.current.localDays ?? ""),
       otherDays: String(s.current.otherDays ?? ""),
-      cutoff: s.current.cutoff ?? "12:00",
+      cutoff: s.current.cutoff ?? "16:00",
     })
   }
 

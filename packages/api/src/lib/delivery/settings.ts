@@ -12,9 +12,9 @@
  *   GOOGLE_MAPS_API_KEY=...        Geocoding + Routes APIs; without it distances are estimated
  *   OUT_OF_CITY_FEE=3              customer in another town: fee to take the parcel to the bus station (bus fare paid by the customer)
  *   SAME_CITY_KM=30                towns closer than this to the vendor's town count as the same city
- *   DELIVERY_LOCAL_DAYS=1          default delivery time in the vendor's city, working days (0 = same day)
+ *   DELIVERY_LOCAL_DAYS=0          default delivery time in the vendor's city, working days (0 = same day)
  *   DELIVERY_OTHER_DAYS=3          default delivery time to other cities by bus, working days
- *   DELIVERY_CUTOFF=12:00          same-day / next-day orders must be placed by this time (Harare time)
+ *   DELIVERY_CUTOFF=16:00          same-day orders must be placed by this time (Harare time), later = next working day
  *
  * The free-delivery amount and towns can also be changed live in the admin
  * panel (Delivery page). Those values are saved on the store record and win
@@ -33,10 +33,10 @@ export const parseCities = (v: string | undefined | null) =>
     .map((c) => c.trim())
     .filter(Boolean);
 
-/** "HH:MM" (24h), else 12:00. */
+/** "HH:MM" (24h), else 16:00. */
 export const cutoffOrDefault = (v: unknown) => {
   const m = /^(\d{1,2}):(\d{2})$/.exec(String(v ?? "").trim());
-  return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? `${m[1].padStart(2, "0")}:${m[2]}` : "12:00";
+  return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? `${m[1].padStart(2, "0")}:${m[2]}` : "16:00";
 };
 
 export const envDeliverySettings = () => ({
@@ -49,7 +49,7 @@ export const envDeliverySettings = () => ({
   googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || "",
   outOfCityFee: num(process.env.OUT_OF_CITY_FEE, 3),
   sameCityKm: num(process.env.SAME_CITY_KM, 30),
-  localDays: num(process.env.DELIVERY_LOCAL_DAYS, 1),
+  localDays: num(process.env.DELIVERY_LOCAL_DAYS, 0),
   otherDays: num(process.env.DELIVERY_OTHER_DAYS, 3),
   cutoff: cutoffOrDefault(process.env.DELIVERY_CUTOFF),
 });
