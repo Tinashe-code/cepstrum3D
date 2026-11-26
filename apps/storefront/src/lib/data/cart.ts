@@ -438,7 +438,14 @@ export async function placeOrder(cartId?: string) {
   const res = await sdk.store.carts.$id.complete
     .mutate({ $id: id, fetchOptions: { headers } })
     .then(data => ({ ok: true, error: null, data: data as any }))
-    .catch(error => ({ ok: false, error, data: null as any }));
+    .catch(error => ({
+      ok: false,
+      // Plain text only: an Error object can't be sent back to the browser from
+      // a server action, and the customer got "An error occurred in the Server
+      // Components render" instead of the real message.
+      error: { message: String(error?.message || 'We could not place your order. Please try again.') },
+      data: null as any
+    }));
 
   const cartCacheTag = await getCacheTag('carts');
   revalidateTag(cartCacheTag);

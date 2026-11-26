@@ -2,7 +2,7 @@ import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusaj
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils";
 import { refreshCartItemsWorkflow } from "@medusajs/medusa/core-flows";
-import { liveSalePricesForOffers } from "./sale-limits";
+import { liveSaleLimitsForOffers, liveSalePricesForOffers } from "./sale-limits";
 import { applyVariantThumbnails } from "../catalog/variant-thumbnails";
 
 /**
@@ -123,6 +123,9 @@ export async function applyQuantityPrices(container: MedusaContainer, cartId: st
   type OfferRow = { id: string; metadata?: unknown; prices?: { amount: number; currency_code: string; price_list_id?: string | null; min_quantity?: number | null }[] };
   const byOffer = new Map((offers as OfferRow[]).map((o) => [o.id, o]));
   const sales = await liveSalePricesForOffers(container, offerIds);
+  // Limited sales with nothing left: lines still at that sale price go back to the normal price.
+  const limited = await liveSaleLimitsForOffers(container, offerIds);
+  const soldOut = new Set(Object.entries(limited).filter(([, s]) => s.remaining === 0).map(([o]) => o));
 
   const updates: any[] = [];
   for (const item of items) {
@@ -133,7 +136,7 @@ export async function applyQuantityPrices(container: MedusaContainer, cartId: st
     const qty = Number(item.quantity);
     const managed = item.metadata?.regular_unit_price != null;
 
-    if (!ranges.length && !sale) {
+    if (!ranges.length && !sale && !soldOut.has(offerId)) {
       // Nothing special any more: hand the line back to the normal price.
       if (managed) {
         const rest = Object.fromEntries(Object.entries(item.metadata ?? {}).filter(([k]) => !PRICING_KEYS.includes(k)));
@@ -163,7 +166,8 @@ export async function applyQuantityPrices(container: MedusaContainer, cartId: st
       Number(item.metadata?.sale_units ?? 0) === saleUnits &&
       Number(item.metadata?.quantity_price) === normalEach;
     if (same) continue;
-    if (item.is_custom_price && unit > Number(item.unit_price) + 0.004) {
+    // Price went up since the customer saw it (e.g. the last sale unit was bought by someone else).
+    if (unit > Number(item.unit_price) + 0.004) {
       increased.push({ title: item.product_title ?? "An item", before: Number(item.unit_price) * qty, after: total });
     }
     updates.push({ id: item.id, unit_price: unit, is_custom_price: true, metadata: meta });

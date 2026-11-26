@@ -15,7 +15,6 @@ import {
 } from "../lib/orders/fulfillment-filter";
 import { vendorFulfillmentNotifyFlag } from "../lib/orders/notify-flag-middleware";
 import { inventoryExtraFilters } from "../lib/inventory/inventory-filters";
-import { guardSaleLimits } from "../lib/sales/sale-limit-guard";
 import { revalidateAfterPriceListChange } from "../lib/storefront-cache";
 import { expandCategoryRulesInBody } from "../lib/promotions/category-descendants";
 import { guardRecipientCodes, guardRecipientCodesAtCheckout } from "../lib/promotions/recipient";
@@ -168,7 +167,7 @@ export default defineMiddlewares({
     {
       method: ["POST"],
       matcher: "/store/carts/:id/complete",
-      middlewares: [authenticate("customer", ["session", "bearer"]), requireAccountAndPhone, quantityPricesBeforeCheckout, guardPodCartCompletion, guardSaleLimits, guardRecipientCodesAtCheckout, guardBlockedOffersAtCheckout],
+      middlewares: [authenticate("customer", ["session", "bearer"]), requireAccountAndPhone, quantityPricesBeforeCheckout, guardPodCartCompletion, guardRecipientCodesAtCheckout, guardBlockedOffersAtCheckout],
     },
     {
       // "Fulfillment" filter on the admin and vendor order lists. Wildcard matchers

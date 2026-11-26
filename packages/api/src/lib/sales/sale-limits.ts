@@ -143,7 +143,17 @@ export async function getSaleLimitRows(container: MedusaContainer, priceListId: 
   };
 }
 
-/** Keep each limited price's max_quantity = what's left; unlimited prices have none. */
+/**
+ * Keep each limited sale price in step with what's left:
+ *   units left  → max_quantity = what's left (more than that pays the normal price)
+ *   sold out    → min_quantity = SOLD_OUT_MIN, so Medusa never picks the sale price:
+ *                 the product page, listings and cart all show the normal price again
+ *                 (a max_quantity of 0 alone is ignored when no quantity is given)
+ *   no limit    → neither
+ * When units come back (a cancelled order, a higher limit) the sale price returns.
+ */
+const SOLD_OUT_MIN = 1_000_000;
+
 async function syncMaxQuantities(container: MedusaContainer, pl: PriceListRow, limits: SaleLimits, offerIds?: string[]) {
   const pricing = container.resolve(Modules.PRICING);
   const updates = (pl.prices ?? [])
@@ -153,7 +163,14 @@ async function syncMaxQuantities(container: MedusaContainer, pl: PriceListRow, l
     })
     .map((p) => {
       const remaining = remainingOf(limits[offerOf(p)!]);
-      return { id: p.id, price_set_id: p.price_set_id, max_quantity: remaining, currency_code: p.currency_code, amount: p.amount };
+      return {
+        id: p.id,
+        price_set_id: p.price_set_id,
+        min_quantity: remaining === 0 ? SOLD_OUT_MIN : null,
+        max_quantity: remaining === 0 ? null : remaining,
+        currency_code: p.currency_code,
+        amount: p.amount,
+      };
     })
     .filter((u, i, all) => all.indexOf(u) === i);
   if (updates.length) {
@@ -397,4 +414,19 @@ export async function applyPercentOff(
     await revalidateStorefront();
   }
   return getSaleLimitRows(container, priceListId);
+}
+
+/** Re-apply every live sale's limits to its prices (after an upgrade, or if they got out of step). */
+export async function resyncAllSaleLimits(container: MedusaContainer) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY);
+  const { data } = await query.graph({ entity: "price_list", fields: PRICE_LIST_FIELDS, filters: { type: "sale" } });
+  let n = 0;
+  for (const pl of data as unknown as PriceListRow[]) {
+    const limits = limitsOf(pl);
+    if (!Object.keys(limits).length) continue;
+    await syncMaxQuantities(container, pl, limits, Object.keys(limits));
+    n++;
+  }
+  if (n) await revalidateStorefront();
+  return n;
 }
