@@ -5,7 +5,7 @@ import { StoreOffer } from "@/lib/helpers/buybox"
 import { HomeProductSection } from "../HomeProductSection/HomeProductSection"
 import { ProductReviews } from "../ProductReviews/ProductReviews"
 import NotFound from "@/app/not-found"
-import { buildProductJsonLd } from "@/lib/helpers/seo"
+import { buildProductJsonLd } from "@/lib/helpers/product-jsonld"
 
 export const ProductDetailsPage = async ({
   handle,
