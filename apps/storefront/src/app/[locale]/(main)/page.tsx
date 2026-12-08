@@ -10,7 +10,6 @@ import type { Metadata } from "next"
 import { heroSlides } from "@/data/heroSlides"
 
 import { headers } from "next/headers"
-import Script from "next/script"
 import { listRegions } from "@/lib/data/regions"
 import {
   buildHreflangAlternates,
@@ -50,9 +49,10 @@ export async function generateMetadata({
     locales,
   })
 
-  const title = "Home"
+  // What people search for: "3D printer filament Harare", "eSUN PLA price Zimbabwe"…
+  const title = { absolute: `3D Printing Supplies in Zimbabwe – Filament, Printers & Parts | ${siteConfig.name}` }
   const description =
-    siteConfig.description
+    "Buy 3D printer filament (PLA, PETG, ABS, TPU), resin, 3D printers and spare parts online in Harare and across Zimbabwe. Live stock and prices in USD, pay on delivery, same-day delivery in Harare."
   const ogImage = "/B2C_Storefront_Open_Graph.png"
 
   return {
@@ -124,7 +124,7 @@ export default async function Home({
         href={heroSlides[0]?.image}
         imageSizes="(min-width: 1024px) 50vw, 100vw"
       />
-      <Script
+      <script
         id="ld-org"
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -134,10 +134,13 @@ export default async function Home({
             name: siteName,
             url: `${baseUrl}/${locale}`,
             logo: `${baseUrl}/icon.svg`,
+            description: siteConfig.description,
+            areaServed: { "@type": "Country", name: "Zimbabwe" },
+            parentOrganization: { "@type": "Organization", name: siteConfig.owner },
           }),
         }}
       />
-      <Script
+      <script
         id="ld-website"
         type="application/ld+json"
         dangerouslySetInnerHTML={{

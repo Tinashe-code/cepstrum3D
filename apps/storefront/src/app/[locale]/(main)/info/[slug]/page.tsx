@@ -9,10 +9,19 @@ import { getDeliverySettings } from "@/lib/data/delivery"
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ slug: string }>
+  params: Promise<{ slug: string; locale?: string }>
 }): Promise<Metadata> {
-  const page = infoPages[(await params).slug]
-  return page ? { title: `${page.title} | ${siteConfig.name}`, description: page.intro } : {}
+  const { slug, locale } = await params
+  const page = infoPages[slug]
+  if (!page) return {}
+  // One address per page (/zw/info/…), so Google doesn't see /info/… and /zw/info/… as duplicates.
+  const base = (process.env.NEXT_PUBLIC_BASE_URL || "").replace(/\/$/, "")
+  const region = (locale || process.env.NEXT_PUBLIC_DEFAULT_REGION || "zw").toLowerCase()
+  return {
+    title: { absolute: `${page.title} | ${siteConfig.name}` },
+    description: page.intro.replace("{FREE_DELIVERY}", "").trim(),
+    ...(base ? { alternates: { canonical: `${base}/${region}/info/${slug}` } } : {}),
+  }
 }
 
 export default async function InfoPage({ params }: { params: Promise<{ slug: string }> }) {

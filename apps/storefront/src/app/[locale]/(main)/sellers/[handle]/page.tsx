@@ -43,10 +43,8 @@ export async function generateMetadata({
     locales,
   })
 
-  const title = seller.name
-  const description = `${seller.name} - ${
-    siteConfig.name
-  }`
+  const title = `${seller.name} – 3D Printing Shop in Zimbabwe`
+  const description = `Shop ${seller.name} on ${siteConfig.name}: 3D printer filament, resin, printers and parts with live USD prices and stock. Delivery across Zimbabwe, pay on delivery.`
 
   return {
     title,

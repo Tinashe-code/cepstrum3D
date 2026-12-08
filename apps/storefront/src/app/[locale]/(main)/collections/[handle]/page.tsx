@@ -45,10 +45,8 @@ export async function generateMetadata({
     locales,
   })
 
-  const title = collection.title
-  const description = `${collection.title} - ${
-    siteConfig.name
-  }`
+  const title = `${collection.title} – Prices in Harare, Zimbabwe`
+  const description = `Buy ${collection.title} 3D printing products in Zimbabwe: filament, resin, printers and parts with live USD prices and stock. Same-day delivery in Harare, pay on delivery.`
 
   return {
     title,
