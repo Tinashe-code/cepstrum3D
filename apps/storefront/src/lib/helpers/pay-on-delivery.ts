@@ -13,8 +13,16 @@ type ProductWithAttributes = {
   attributes?: { handle?: string | null; values?: { name?: string | null }[] | null }[] | null
 }
 
-/** True when the product's "Pay on delivery" toggle is on. */
+/**
+ * Every product is pay-on-delivery while it's the only payment method
+ * (same switch as the backend's POD_ALL_PRODUCTS; set NEXT_PUBLIC_POD_ALL_PRODUCTS=false
+ * once online payments are added).
+ */
+export const podForAllProducts = () => (process.env.NEXT_PUBLIC_POD_ALL_PRODUCTS ?? "true").toLowerCase() !== "false"
+
+/** True when the product can be paid on delivery. */
 export const isProductPayOnDelivery = (product: unknown) =>
+  podForAllProducts() ||
   ((product as ProductWithAttributes)?.attributes ?? []).some(
     (a) =>
       a?.handle === POD_ATTRIBUTE_HANDLE &&

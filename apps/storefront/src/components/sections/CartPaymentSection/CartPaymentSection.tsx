@@ -73,6 +73,25 @@ const CartPaymentSection = ({
     }
   }, [pod, selectedPaymentMethod]);
 
+  // "Manual Payment" is Medusa's built-in test option, not a way customers pay:
+  // hide it whenever a real method (pay on delivery) is offered.
+  const paymentMethods = (() => {
+    const all = availablePaymentMethods ?? [];
+    const real = all.filter((m: any) => m.id !== 'pp_system_default');
+    return real.length ? real : all;
+  })();
+
+  // One click less: pay on delivery is ticked for the customer when the cart
+  // allows it (it's the only payment method for now). They just continue.
+  useEffect(() => {
+    if (selectedPaymentMethod || !pod?.eligible) return;
+    const podMethod = paymentMethods.find((m: any) => isPayOnDelivery(m.id));
+    const onlyMethod = paymentMethods.length === 1 && !isStripeFunc(paymentMethods[0].id) ? paymentMethods[0] : null;
+    const pick = podMethod ?? onlyMethod;
+    if (pick) setSelectedPaymentMethod(pick.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pod?.eligible, paymentMethods.length, selectedPaymentMethod]);
+
   const isStripe = isStripeFunc(selectedPaymentMethod);
 
   const setPaymentMethod = async (method: string) => {
@@ -164,13 +183,13 @@ const CartPaymentSection = ({
       </div>
       <div>
         <div className={isOpen ? 'block' : 'hidden'}>
-          {!paidByGiftcard && availablePaymentMethods?.length && (
+          {!paidByGiftcard && paymentMethods.length > 0 && (
             <>
               <RadioGroup
                 value={selectedPaymentMethod}
                 onChange={(value: string) => setPaymentMethod(value)}
               >
-                {availablePaymentMethods.map(paymentMethod => (
+                {paymentMethods.map((paymentMethod: any) => (
                   <div key={paymentMethod.id}>
                     {isStripeFunc(paymentMethod.id) ? (
                       <StripeCardContainer
