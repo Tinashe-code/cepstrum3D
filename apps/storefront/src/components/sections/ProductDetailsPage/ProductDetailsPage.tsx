@@ -31,7 +31,7 @@ export const ProductDetailsPage = async ({
   ])
 
   const base = (process.env.NEXT_PUBLIC_BASE_URL || "").replace(/\/$/, "")
-  const jsonLd = buildProductJsonLd(prod, `${base}/${locale}/products/${prod.handle}`)
+  const jsonLd = buildProductJsonLd(prod, `${base}/${locale}/products/${prod.handle}`, offers as StoreOffer[])
 
   return (
     <>

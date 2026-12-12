@@ -45,6 +45,7 @@ export const ProductDetails = async ({
       />
       <ProductPageDetails details={product?.description || ""} />
       <ProductAdditionalAttributes
+        product={product}
         attributes={product?.attribute_values || []}
       />
       <ProductDetailsShipping metadata={product.metadata} settings={deliverySettings} />

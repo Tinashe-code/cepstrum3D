@@ -18,6 +18,7 @@ import ProductListingLoadingView from './ProductListingLoadingView/ProductListin
 import ProductListingNoResultsView from './ProductListingNoResultsView/ProductListingNoResultsView';
 import ProductListingProductsView from './ProductListingProductsView/ProductListingProductsView';
 import { ProductPageAccordion } from './ProductPageAccordion/ProductPageAccordion';
+import { ShowMore } from './ShowMore/ShowMore';
 import { ProductPostedDate } from './ProductPostedDate/ProductPostedDate';
 import { ProductReportButton } from './ProductReportButton/ProductReportButton';
 import { ProductTags } from './ProductTags/ProductTags';
@@ -47,6 +48,7 @@ export {
   NavbarSearch,
   GalleryCarouselItem,
   ProductPageAccordion,
+  ShowMore,
   SellerReview,
   ProductTags,
   ProdutMeasurementRow,

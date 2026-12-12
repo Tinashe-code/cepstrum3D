@@ -13,6 +13,7 @@ import { getProductPrice } from "@/lib/helpers/get-product-price"
 import { toast } from "@/lib/helpers/toast"
 import { cn } from "@/lib/utils"
 import { productImage } from "@/lib/helpers/product-image"
+import { useOfferStock } from "@/lib/hooks/use-offer-stock"
 import { Product } from "@/types/product"
 
 type Variant = HttpTypes.StoreProductVariant & { offer_id?: string | null }
@@ -43,7 +44,16 @@ const MultiColourIcon = () => (
   />
 )
 
-export const ProductCard = ({
+type ProductCardProps = {
+  product: HttpTypes.StoreProduct | Product
+  className?: string
+  actions?: boolean
+}
+
+export const ProductCard = (props: ProductCardProps) =>
+  props.product ? <ProductCardBody {...props} /> : null
+
+const ProductCardBody = ({
   product,
   className,
   actions = false,
@@ -56,10 +66,6 @@ export const ProductCard = ({
    */
   actions?: boolean
 }) => {
-  if (!product) {
-    return null
-  }
-
   const storeProduct = product as HttpTypes.StoreProduct
   const variants = (storeProduct.variants ?? []) as Variant[]
   const axes = varyingOptions(variants)
@@ -77,6 +83,12 @@ export const ProductCard = ({
   const pctOff = Number(price?.percentage_diff ?? 0)
   const onSale =
     !!price && pctOff > 0 && price.calculated_price !== price.original_price
+
+  // Same stock check as the product page: each variant's offer must have units.
+  const { locale } = useParams<{ locale: string }>()
+  const offerIds = variants.map((v) => v.offer_id).filter(Boolean) as string[]
+  const stock = useOfferStock(offerIds, locale)
+  const soldOut = !!price && stock !== null && !offerIds.some((id) => (stock[id] ?? 0) > 0)
 
   const productName = String(product.title || "Product")
   // Main image, or the first image when no main image was chosen
@@ -119,14 +131,24 @@ export const ProductCard = ({
               className={cn(
                 "object-contain aspect-square w-full object-center h-full transition-transform duration-300 rounded-xs",
                 actions ? "group-hover:scale-[1.03]" : "lg:group-hover:-mt-14",
-                !cardImage && "opacity-30"
+                !cardImage && "opacity-30",
+                soldOut && "opacity-50 grayscale"
               )}
               data-testid="product-card-image"
             />
           </div>
         </LocalizedClientLink>
 
-        {onSale && (
+        {soldOut && (
+          <span
+            className="absolute inset-x-0 bottom-2 mx-auto w-fit rounded-xs bg-black/75 px-2 py-1 text-xs sm:text-sm font-bold uppercase tracking-wide text-white"
+            data-testid="product-card-out-of-stock-badge"
+          >
+            Out of stock
+          </span>
+        )}
+
+        {onSale && !soldOut && (
           <span
             className="absolute left-1.5 top-1.5 sm:left-2 sm:top-2 rounded-xs bg-sale px-1.5 py-0.5 text-xs sm:px-2 sm:py-1 sm:text-sm font-bold text-white shadow-sm"
             data-testid="product-card-discount-badge"
@@ -226,7 +248,15 @@ export const ProductCard = ({
 
         {actions && (
           <div className="mt-auto pt-1">
-            {hasOptions ? (
+            {soldOut ? (
+              <Button
+                disabled
+                className="w-full uppercase py-1.5 text-xs sm:py-2.5 sm:text-base flex justify-center"
+                data-testid="product-card-out-of-stock"
+              >
+                Out of stock
+              </Button>
+            ) : hasOptions ? (
               // Choosing colour/size happens on the product page (Takealot-style).
               <LocalizedClientLink
                 href={href}

@@ -15,7 +15,16 @@ export const productLowestPrice = (product?: HttpTypes.StoreProduct | null) => {
 }
 
 /** schema.org Product data: lets Google show price and stock in results. */
-export const buildProductJsonLd = (product: HttpTypes.StoreProduct, url: string) => {
+export const buildProductJsonLd = (
+  product: HttpTypes.StoreProduct,
+  url: string,
+  /** The product's offers with inventory_quantity: stock lives on offers in this shop. */
+  storeOffers?: { variant_id?: string | null; inventory_quantity?: number | null }[]
+) => {
+  const inStock = (v: any) =>
+    storeOffers
+      ? storeOffers.some((o) => o.variant_id === v.id && (o.inventory_quantity ?? 0) > 0)
+      : v.manage_inventory === false || (v.inventory_quantity ?? 0) > 0 || v.allow_backorder
   const attr = (name: string) =>
     ((product as any)?.attribute_values || []).find((a: any) =>
       String(a?.attribute?.name || a?.attribute?.handle || "").toLowerCase() === name
@@ -31,8 +40,7 @@ export const buildProductJsonLd = (product: HttpTypes.StoreProduct, url: string)
       name: v.title && v.title !== "Default" ? `${product.title} – ${v.title}` : product.title,
       price: Number(v.calculated_price.calculated_amount).toFixed(2),
       priceCurrency: String(v.calculated_price.currency_code || "usd").toUpperCase(),
-      availability:
-        v.manage_inventory === false || (v.inventory_quantity ?? 0) > 0 || v.allow_backorder
+      availability: inStock(v)
           ? "https://schema.org/InStock"
           : "https://schema.org/OutOfStock",
       itemCondition: "https://schema.org/NewCondition",
