@@ -212,6 +212,7 @@ export type Routes = {
                 transfer: typeof import("@medusajs/medusa/api/admin/orders/[id]/transfer/route") & {
                     cancel: typeof import("@medusajs/medusa/api/admin/orders/[id]/transfer/cancel/route");
                 };
+                invoice: typeof import("../src/api/admin/orders/[id]/invoice/route");
             };
             export: typeof import("@medusajs/medusa/api/admin/orders/export/route");
         };
@@ -612,6 +613,7 @@ export type Routes = {
                     request: typeof import("@medusajs/medusa/api/store/orders/[id]/transfer/request/route");
                 };
                 cancel: typeof import("../src/api/store/orders/[id]/cancel/route");
+                invoice: typeof import("../src/api/store/orders/[id]/invoice/route");
             };
         };
         paymentCollections: typeof import("@medusajs/medusa/api/store/payment-collections/route") & {
@@ -662,6 +664,11 @@ export type Routes = {
             places: typeof import("../src/api/store/delivery/places/route");
             settings: typeof import("../src/api/store/delivery/settings/route");
             times: typeof import("../src/api/store/delivery/times/route");
+        };
+        guestOrders: {
+            $id: typeof import("../src/api/store/guest-orders/[id]/route") & {
+                claim: typeof import("../src/api/store/guest-orders/[id]/claim/route");
+            };
         };
         productReviews: typeof import("../src/api/store/product-reviews/route") & {
             $productId: typeof import("../src/api/store/product-reviews/[product_id]/route");
@@ -802,6 +809,7 @@ export type Routes = {
                     };
                 };
                 preview: typeof import("@mercurjs/core/api/vendor/orders/[id]/preview/route");
+                invoice: typeof import("../src/api/vendor/orders/[id]/invoice/route");
             };
         };
         payments: typeof import("@mercurjs/core/api/vendor/payments/route") & {
@@ -959,6 +967,8 @@ export type Routes = {
         deliveryTimes: typeof import("../src/api/vendor/delivery-times/route") & {
             $offerId: typeof import("../src/api/vendor/delivery-times/[offer_id]/route");
         };
+        inventoryOverview: typeof import("../src/api/vendor/inventory-overview/route");
+        invoiceSettings: typeof import("../src/api/vendor/invoice-settings/route");
         listings: typeof import("../src/api/vendor/listings/route");
         quantityPrices: typeof import("../src/api/vendor/quantity-prices/route") & {
             $offerId: typeof import("../src/api/vendor/quantity-prices/[offer_id]/route");

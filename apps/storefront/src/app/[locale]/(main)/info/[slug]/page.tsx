@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
+import { AboutPage } from "@/components/sections/AboutPage/AboutPage"
 import { siteConfig } from "@/config/site"
 import { infoPages } from "@/data/infoPages"
 import { getDeliverySettings } from "@/lib/data/delivery"
@@ -54,6 +55,7 @@ export default async function InfoPage({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   const page = infoPages[slug]
   if (!page) notFound()
+  if (slug === "about") return <AboutPage />
 
   // "{FREE_DELIVERY}" → the live rule set in admin → Delivery
   const settings = await getDeliverySettings()

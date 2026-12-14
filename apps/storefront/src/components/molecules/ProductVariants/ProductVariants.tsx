@@ -137,8 +137,15 @@ function ColourPicker({
   onSelect: (value: string) => void
 }) {
   const [open, setOpen] = useState(false)
+  const [showAll, setShowAll] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const current = values.find((v) => v.value === selected) ?? values[0]
+  // First two rows of tiles; the rest behind "Show all colours".
+  const FIRST = 12
+  const hasMore = values.length > FIRST + 2
+  let tiles = hasMore && !showAll ? values.slice(0, FIRST) : values
+  // Keep the chosen colour visible even when it's further down the list.
+  if (current && !tiles.includes(current)) tiles = [...tiles.slice(0, FIRST - 1), current]
 
   useEffect(() => {
     if (!open) return
@@ -211,10 +218,10 @@ function ColourPicker({
       <div
         role="radiogroup"
         aria-label={title}
-        className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-5"
+        className="grid grid-cols-4 gap-1.5 sm:grid-cols-6"
         data-testid="product-colour-tiles"
       >
-        {values.map((v) => {
+        {tiles.map((v) => {
           const isSelected = v.value === current?.value
           return (
             <button
@@ -224,7 +231,7 @@ function ColourPicker({
               aria-checked={isSelected}
               onClick={() => pick(v.value)}
               className={cn(
-                "group flex flex-col items-center rounded-sm border bg-primary p-1.5 text-center transition-colors hover:border-accent",
+                "group flex flex-col items-center rounded-sm border bg-primary p-1 text-center transition-colors hover:border-accent",
                 isSelected && "border-2 border-accent"
               )}
               data-testid={`product-colour-tile-${v.value.toLowerCase().replace(/\s+/g, "-")}`}
@@ -234,20 +241,31 @@ function ColourPicker({
                   src={v.image}
                   alt={v.value}
                   fill
-                  sizes="96px"
+                  sizes="72px"
                   className={cn("object-contain", !v.available && "opacity-50")}
                 />
                 {!v.available && (
-                  <span className="absolute inset-x-0 bottom-1 bg-white/85 text-[11px] font-medium text-primary">
+                  <span className="absolute inset-x-0 bottom-0 bg-white/85 text-[10px] leading-tight font-medium text-primary">
                     Out of stock
                   </span>
                 )}
               </span>
-              <span className="mt-1 text-xs leading-tight text-primary">{v.value}</span>
+              <span className="mt-0.5 line-clamp-2 text-[11px] leading-tight text-primary">{v.value}</span>
             </button>
           )
         })}
       </div>
+      {hasMore && (
+        <button
+          type="button"
+          onClick={() => setShowAll((s) => !s)}
+          aria-expanded={showAll}
+          className="mt-3 w-full sm:w-auto sm:min-w-[150px] border border-primary rounded-sm px-6 py-2 label-md font-semibold hover:bg-secondary transition-colors"
+          data-testid="product-colour-show-more"
+        >
+          {showAll ? "Show fewer colours" : `Show all ${values.length} colours`}
+        </button>
+      )}
     </div>
   )
 }
