@@ -1,5 +1,6 @@
 import { HttpTypes } from "@medusajs/types"
 import { CategoryNavbar, NavbarSearch } from "@/components/molecules"
+import { HideOnPages } from "./HideOnPages"
 
 export const Navbar = ({
   categories,
@@ -9,6 +10,7 @@ export const Navbar = ({
   parentCategories: HttpTypes.StoreProductCategory[]
 }) => {
   return (
+    <HideOnPages>
     <div className="flex flex-col lg:flex-row border py-4 justify-between px-4 md:px-5 gap-4 md:gap-0" data-testid="navbar">
       <div className="hidden lg:flex items-center justify-between w-full">
         <CategoryNavbar
@@ -23,5 +25,6 @@ export const Navbar = ({
         <NavbarSearch className="max-w-[296px]" />
       </div>
     </div>
+    </HideOnPages>
   )
 }
