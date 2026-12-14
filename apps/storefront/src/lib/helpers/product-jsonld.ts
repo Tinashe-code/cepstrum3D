@@ -26,9 +26,9 @@ export const buildProductJsonLd = (
       ? storeOffers.some((o) => o.variant_id === v.id && (o.inventory_quantity ?? 0) > 0)
       : v.manage_inventory === false || (v.inventory_quantity ?? 0) > 0 || v.allow_backorder
   const attr = (name: string) =>
-    ((product as any)?.attribute_values || []).find((a: any) =>
+    ((product as any)?.product_attribute_values || []).find((a: any) =>
       String(a?.attribute?.name || a?.attribute?.handle || "").toLowerCase() === name
-    )?.value
+    )?.name
   const brand = attr("brand") || (product as any)?.collection?.title
   const variants = product.variants || []
   const offers = variants

@@ -41,7 +41,7 @@ export const ShowMore = ({
       >
         <div ref={ref}>{children}</div>
         {clipped && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-b from-transparent to-primary" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-b from-transparent to-white" />
         )}
       </div>
       {overflows && (

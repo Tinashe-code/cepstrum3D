@@ -24,6 +24,32 @@ export async function generateMetadata({
   }
 }
 
+/** Turns web addresses and email addresses in page text into links. */
+const linkify = (text: string) =>
+  text.split(/(https?:\/\/[^\s]+|[\w.+-]+@[\w-]+\.[\w.]+)/g).map((part, i) => {
+    const clean = part.replace(/[.,;:)]+$/, "")
+    const rest = part.slice(clean.length)
+    if (/^https?:\/\//.test(clean))
+      return (
+        <span key={i}>
+          <a href={clean} target="_blank" rel="noopener" className="text-blue-600 underline break-all">
+            {clean}
+          </a>
+          {rest}
+        </span>
+      )
+    if (/^[\w.+-]+@[\w-]+\.[\w.]+$/.test(clean))
+      return (
+        <span key={i}>
+          <a href={`mailto:${clean}`} className="text-blue-600 underline">
+            {clean}
+          </a>
+          {rest}
+        </span>
+      )
+    return part
+  })
+
 export default async function InfoPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const page = infoPages[slug]
@@ -41,11 +67,37 @@ export default async function InfoPage({ params }: { params: Promise<{ slug: str
       {page.sections.map((s) => (
         <section key={s.heading} className="mb-8">
           <h2 className="heading-sm text-primary mb-2 uppercase">{s.heading}</h2>
+          {s.image && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={s.image.src}
+              alt={s.image.alt}
+              loading="lazy"
+              className="w-full h-auto rounded-sm border mb-4"
+            />
+          )}
           {s.paragraphs.map(fill).filter(Boolean).map((p, i) => (
             <p key={i} className="text-md text-primary mb-3 leading-relaxed">
-              {p}
+              {linkify(p)}
             </p>
           ))}
+          {!!s.partners?.length && (
+            <div className="flex flex-wrap items-center gap-4 mt-4">
+              {s.partners.map((partner) => (
+                <a
+                  key={partner.name}
+                  href={partner.url}
+                  target="_blank"
+                  rel="noopener"
+                  title={partner.name}
+                  className="block border rounded-sm px-5 py-4 hover:border-primary transition-colors"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={partner.logo} alt={partner.name} className="h-10 w-auto" />
+                </a>
+              ))}
+            </div>
+          )}
         </section>
       ))}
     </main>

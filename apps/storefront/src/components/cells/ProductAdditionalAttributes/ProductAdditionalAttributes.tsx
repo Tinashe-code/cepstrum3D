@@ -72,16 +72,26 @@ export const ProductAdditionalAttributes = ({
   if (product?.type?.value) rows.push({ key: "type", label: "Type", value: product.type.value })
 
   // Attributes: several values of one attribute (e.g. colours) share one row.
+  // The store API sends global and product attributes as
+  // product_attribute_values (value in `name`), and product-only ("inline")
+  // attributes again under scoped_attributes.
   const grouped = new Map<string, { label: string; rank: number; values: string[] }>()
-  for (const a of attributes ?? []) {
-    if (!a?.id || !a.attribute?.name) continue
-    const value = cleanValue((a as any).value ?? (a as any).name)
-    if (!value) continue
-    const key = a.attribute.id || a.attribute.name
-    const g = grouped.get(key) ?? { label: a.attribute.name, rank: Number((a.attribute as any).rank ?? 0), values: [] }
+  const add = (attr: any, raw: unknown) => {
+    if (!attr?.name) return
+    const value = cleanValue(raw)
+    if (!value) return
+    const key = attr.id || attr.name
+    const g = grouped.get(key) ?? { label: attr.name, rank: Number(attr.rank ?? 0), values: [] }
     if (!g.values.includes(value)) g.values.push(value)
     grouped.set(key, g)
   }
+  const pav = ((product as any)?.product_attribute_values ?? []) as any[]
+  for (const v of pav) add(v.attribute, v.name ?? v.value)
+  for (const attr of ((product as any)?.scoped_attributes ?? []) as any[]) {
+    if (grouped.has(attr.id)) continue
+    for (const v of attr.values ?? []) add(attr, v.name ?? v.value)
+  }
+  for (const a of attributes ?? []) add(a?.attribute, (a as any)?.value ?? (a as any)?.name)
   const hasAttr = (name: string) =>
     [...grouped.values()].some((g) => g.label.toLowerCase() === name.toLowerCase())
   ;[...grouped.entries()]

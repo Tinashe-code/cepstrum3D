@@ -9,7 +9,14 @@ import { siteConfig } from "@/config/site"
  * checked by someone qualified before relying on them.
  */
 
-export type InfoSection = { heading: string; paragraphs: string[] }
+export type InfoSection = {
+  heading: string
+  paragraphs: string[]
+  /** Optional picture under the heading (files live in public/images). */
+  image?: { src: string; alt: string }
+  /** Optional row of clickable partner logos. */
+  partners?: { name: string; logo: string; url: string }[]
+}
 export type InfoPage = { title: string; intro: string; sections: InfoSection[] }
 
 const name = siteConfig.name
@@ -133,19 +140,46 @@ export const infoPages: Record<string, InfoPage> = {
 
   about: {
     title: `About ${name}`,
-    intro: `${name} is Zimbabwe's 3D printing marketplace, run by ${owner}.`,
+    intro: `${name} is Zimbabwe's online marketplace for 3D printing, connecting makers with local suppliers.`,
     sections: [
       {
-        heading: "What we do",
+        heading: "Who we are",
         paragraphs: [
-          "We bring together trusted local vendors of filament, resin, 3D printers, spare parts and accessories, so you can compare and buy everything for 3D printing in one place and have it delivered.",
-          siteConfig.partner ? `${siteConfig.partner} is our commercial partner and one of the first vendors on the platform.` : "",
-        ].filter(Boolean),
+          `${name} brings Zimbabwe's 3D printing suppliers together in one place, so makers can buy filament, spare parts and accessories from several local vendors in a single order. The platform was built by ${owner}, founded in 2026.`,
+          `For vendors, ${name} opens up the national market and helps their businesses grow. Our goal is to turn Zimbabwe's fragmented 3D printing industry into a thriving one, starting with a simpler local supply chain.`,
+          `Every order supports local innovation, industry, education and research.`,
+        ],
+      },
+      {
+        heading: "Markets served",
+        image: { src: "/images/about/markets-served.webp", alt: `Map of Zimbabwe showing ${name} vendors in Harare, Bulawayo, Gweru, Mutare, Chinhoyi and other towns` },
+        paragraphs: [`We welcome vendors from every town and city in Zimbabwe.`],
+      },
+      {
+        heading: "How it works",
+        image: { src: "/images/about/how-it-works.webp", alt: `${owner} delivery motorbike` },
+        paragraphs: [
+          "Add products from any vendors to one cart and check out. Pay on delivery, or pay online with EcoCash, Visa or Mastercard. Each vendor is notified and prepares your items.",
+          `Collect your order from a ${name} collection point, or have it delivered for a fee. Delivery is handled by ${name} or by each vendor, so items from different vendors may arrive as separate packages at different times. We coordinate the vendors to keep your deliveries on time.`,
+          "Want to sell? Register at https://api.cepstrum3d.cepstrumtechnologies.com/seller/register and we'll guide you through adding your products and listings.",
+        ],
+      },
+      {
+        heading: "Commercial partners",
+        image: { src: "/images/about/commercial-partners.webp", alt: "A partner inspecting a 3D printer" },
+        paragraphs: [
+          `Our commercial partners help keep ${name} reliable. One example is inspecting pre-loved 3D printers that individuals sell when they upgrade.`,
+          "Our first partner, Ezod Tech, inspects every pre-loved printer to confirm it matches the seller's description.",
+          "Interested in becoming a partner? Email commercial@cepstrumtechnologies.com",
+        ],
+        partners: [{ name: "Ezod Tech", logo: "/images/about/ezod-tech-logo.png", url: "https://ezodtech.com/" }],
       },
       {
         heading: "Trusted listings",
+        image: { src: "/images/about/trusted-listings.webp", alt: "3D printer with a verified shield, a five-star review and a report flag" },
         paragraphs: [
-          `Every new vendor listing is checked by the ${name} team before customers can see it, and listings that break our rules are removed. Reviews only come from customers who received the product.`,
+          `Our team checks every new listing before customers can see it, and removes listings that break our rules. Only customers who received a product can review it.`,
+          "If a product is faulty or doesn't match its description, report it. Your reports help keep every listing reliable.",
         ],
       },
     ],

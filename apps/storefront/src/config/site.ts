@@ -19,7 +19,7 @@ export const siteConfig = {
   owner: "Cepstrum Technologies",
 
   /** Commercial partner (footer credit). Set to "" to hide. */
-  partner: "EzoD Tech",
+  partner: "Ezod Tech",
 
   /** Small square brand mark (no text) — used where an image URL is needed. */
   logoMark: "/logo-mark.svg",
