@@ -29,11 +29,11 @@ export const ProductCarousel = ({
         ref={emblaRef}
         data-testid="product-carousel-viewport"
       >
-        <div className="embla__container h-[350px] lg:h-fit max-h-[698px] flex lg:block" data-testid="product-carousel-container">
+        <div className="embla__container h-[320px] lg:h-[460px] flex lg:block" data-testid="product-carousel-container">
           {(slides || []).map((slide, idx) => (
             <div
               key={slide.id}
-              className="embla__slide min-w-0 h-[350px] lg:h-fit"
+              className="embla__slide min-w-0 h-[320px] lg:h-[460px]"
               data-testid={`product-carousel-slide-${idx}`}
             >
               <Image
@@ -44,8 +44,8 @@ export const ProductCarousel = ({
                 width={700}
                 height={700}
                 quality={idx === 0 ? 85 : 70}
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className="max-h-[700px] w-full h-auto aspect-square object-contain object-center"
+                sizes="(min-width: 1024px) 460px, 100vw"
+                className="h-full w-full object-contain object-center"
                 data-testid={`product-carousel-image-${idx}`}
               />
             </div>

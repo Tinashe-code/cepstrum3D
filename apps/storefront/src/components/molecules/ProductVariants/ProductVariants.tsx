@@ -140,8 +140,8 @@ function ColourPicker({
   const [showAll, setShowAll] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const current = values.find((v) => v.value === selected) ?? values[0]
-  // First two rows of tiles; the rest behind "Show all colours".
-  const FIRST = 12
+  // First rows of tiles; the rest behind "Show all colours".
+  const FIRST = 20
   const hasMore = values.length > FIRST + 2
   let tiles = hasMore && !showAll ? values.slice(0, FIRST) : values
   // Keep the chosen colour visible even when it's further down the list.
@@ -218,7 +218,7 @@ function ColourPicker({
       <div
         role="radiogroup"
         aria-label={title}
-        className="grid grid-cols-4 gap-1.5 sm:grid-cols-6"
+        className="flex flex-wrap gap-1.5"
         data-testid="product-colour-tiles"
       >
         {tiles.map((v) => {
@@ -231,7 +231,7 @@ function ColourPicker({
               aria-checked={isSelected}
               onClick={() => pick(v.value)}
               className={cn(
-                "group flex flex-col items-center rounded-sm border bg-primary p-1 text-center transition-colors hover:border-accent",
+                "group flex w-[72px] sm:w-[80px] flex-col items-center rounded-sm border bg-primary p-1 text-center transition-colors hover:border-accent",
                 isSelected && "border-2 border-accent"
               )}
               data-testid={`product-colour-tile-${v.value.toLowerCase().replace(/\s+/g, "-")}`}
@@ -241,7 +241,7 @@ function ColourPicker({
                   src={v.image}
                   alt={v.value}
                   fill
-                  sizes="72px"
+                  sizes="64px"
                   className={cn("object-contain", !v.available && "opacity-50")}
                 />
                 {!v.available && (

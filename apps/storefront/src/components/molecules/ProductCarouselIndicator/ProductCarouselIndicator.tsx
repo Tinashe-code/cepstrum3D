@@ -59,7 +59,7 @@ export const ProductCarouselIndicator = ({
           className="embla__viewport overflow-hidden rounded-xs"
           ref={emblaRef}
         >
-          <div className="embla__container h-[350px] lg:h-[680px] flex lg:block">
+          <div className="embla__container h-[350px] lg:h-[436px] flex lg:block">
             {(slides || []).map((slide, index) => (
               <div
                 key={slide.id}
