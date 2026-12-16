@@ -20,7 +20,7 @@ export async function HomePopularBrandsSection() {
   }
 
   return (
-    <section className="bg-ink px-4 py-8 md:px-6 lg:px-8 w-full">
+    <section className="bg-ink px-4 py-8 md:px-6 lg:px-8 w-full rounded-3xl overflow-hidden">
       <div className="mb-6 flex items-center justify-between">
         <h2 className="heading-lg text-white uppercase">Shop by brand</h2>
       </div>

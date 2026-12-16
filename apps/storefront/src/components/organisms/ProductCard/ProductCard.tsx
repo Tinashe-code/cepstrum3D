@@ -99,7 +99,7 @@ const ProductCardBody = ({
   return (
     <div
       className={cn(
-        "relative group border rounded-sm flex flex-col p-1 w-full lg:w-[calc(25%-1rem)] min-w-[250px] bg-primary transition-shadow hover:shadow-[0_4px_16px_rgba(0,0,0,0.08)]",
+        "relative group border rounded-none flex flex-col p-1 w-250 lg:w-[calc(20%-1rem)] min-w-[250px] bg-primary transition-shadow hover:shadow-[0_4px_16px_rgba(0,0,0,0.08)]",
         className
       )}
       data-testid="product-card"
@@ -115,7 +115,7 @@ const ProductCardBody = ({
           title={`View ${productName}`}
           data-testid="product-card-link"
         >
-          <div className="overflow-hidden rounded-sm w-full h-full flex justify-center align-center">
+          <div className="overflow-hidden rounded-none w-full h-full flex justify-center align-center">
             <Image
               priority
               fetchPriority="high"
@@ -129,7 +129,7 @@ const ProductCardBody = ({
               height={300}
               sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
               className={cn(
-                "object-contain aspect-square w-full object-center h-full transition-transform duration-300 rounded-xs",
+                "object-contain aspect-square w-full object-center h-full transition-transform duration-300 rounded-none",
                 actions ? "group-hover:scale-[1.03]" : "lg:group-hover:-mt-14",
                 !cardImage && "opacity-30",
                 soldOut && "opacity-50 grayscale"
@@ -141,7 +141,7 @@ const ProductCardBody = ({
 
         {soldOut && (
           <span
-            className="absolute inset-x-0 bottom-2 mx-auto w-fit rounded-xs bg-black/75 px-2 py-1 text-xs sm:text-sm font-bold uppercase tracking-wide text-white"
+            className="absolute inset-x-0 bottom-2 mx-auto w-fit rounded-none bg-black/75 px-2 py-1 text-xs sm:text-sm font-bold uppercase tracking-wide text-white"
             data-testid="product-card-out-of-stock-badge"
           >
             Out of stock
@@ -166,7 +166,7 @@ const ProductCardBody = ({
             title={`See more about ${productName}`}
           >
             <Button
-              className="absolute rounded-sm h-auto lg:h-[48px] lg:group-hover:block hidden w-full uppercase bottom-1 z-10"
+              className="absolute rounded-none h-auto lg:h-[48px] lg:group-hover:block hidden w-full uppercase bottom-1 z-10"
               data-testid="product-card-see-more-button"
             >
               See More
@@ -260,7 +260,7 @@ const ProductCardBody = ({
               // Choosing colour/size happens on the product page (Takealot-style).
               <LocalizedClientLink
                 href={href}
-                className="flex w-full items-center justify-center rounded-sm border-2 border-accent px-2 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm font-bold uppercase text-accent transition-colors hover:bg-accent hover:text-white"
+                className="flex w-full items-center justify-center rounded-none border-2 border-accent px-2 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm font-bold text-accent transition-colors hover:bg-accent hover:text-white"
                 data-testid="product-card-shop-options"
               >
                 <span className="sm:hidden">See options</span>
@@ -336,7 +336,7 @@ function AddToCartButton({
       onClick={handleClick}
       disabled={!available || isAddingItem}
       loading={adding}
-      className="w-full uppercase py-1.5 text-xs sm:py-2.5 sm:text-base flex justify-center"
+      className="w-full py-1.5 text-xs sm:py-2.5 sm:text-base flex justify-center rounded-none"
       data-testid="product-card-add-to-cart"
     >
       {available ? "Add to cart" : "Not available"}

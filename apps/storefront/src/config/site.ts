@@ -26,18 +26,22 @@ export const siteConfig = {
 
   /** Returns policy shown on every product page (Delivery & Returns). */
   returnsPolicy:
-    "Unused items in their original packaging can be returned within 7 days of delivery. Contact the vendor from your order page to arrange a return.",
+    "To request a return, refund or exchange, email returns.cepstrum3d@cepstrumtechnologies.com. See our Return Policy for details.",
+
+  /** Returns team (Return Policy page, footer). */
+  returnsEmail: "returns.cepstrum3d@cepstrumtechnologies.com",
 
   /** Where customers can reach you (Help & FAQs, policy pages). Leave "" to hide. */
   supportEmail: "",
   /** WhatsApp number in international format without + or spaces, e.g. "263771234567". */
   supportWhatsApp: "",
 
-  /** Footer "Connect" links. Leave "" to hide one. */
+  /** Footer social icons: full page links. Leave "" to hide one. */
   social: {
     facebook: "",
-    instagram: "",
+    x: "",
     linkedin: "",
+    instagram: "",
   },
 
   /** In the cart, show "Only N left" when a vendor has fewer than this many in stock. */

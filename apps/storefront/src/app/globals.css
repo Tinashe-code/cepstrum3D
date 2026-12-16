@@ -75,8 +75,18 @@ body {
 .display-md {
   @apply text-[64px] leading-[72px] font-medium tracking-normal max-md:text-[40px] max-md:leading-[48px];
 }
+
 .container {
   @apply px-4 md:px-5 max-w-full w-full lg:py-8 py-4 lg:px-8;
+}
+
+/* 80% of the screen width, centred, on screens 1114px and wider */
+@media (min-width: 1114px) {
+  .container {
+    width: 80%;
+    margin-left: auto;
+    margin-right: auto;
+  }
 }
 
 /* Atoms components */

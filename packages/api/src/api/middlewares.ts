@@ -22,7 +22,7 @@ import { refreshDeliveryOverrides } from "../lib/delivery/overrides";
 import { mergeIntoPendingProductChange } from "../lib/listings/merge-product-changes";
 import { matchAttributeFilters } from "../lib/catalog/attribute-filter";
 import { quantityPricesAfterCartChange, quantityPricesBeforeCheckout } from "../lib/sales/quantity-prices";
-import { quantityPricesAfterCartChange, quantityPricesBeforeCheckout } from "../lib/sales/quantity-prices";
+// import { quantityPricesAfterCartChange, quantityPricesBeforeCheckout } from "../lib/sales/quantity-prices";
 import {
   emailAdminsOnNewProduct,
   emailVendorOnProductDecision,
@@ -171,7 +171,7 @@ export default defineMiddlewares({
     {
       method: ["POST"],
       matcher: "/store/carts/:id/complete",
-      middlewares: [quantityPricesBeforeCheckout, guardPodCartCompletion, guardSaleLimits, guardRecipientCodesAtCheckout, guardBlockedOffersAtCheckout],
+      middlewares: [quantityPricesBeforeCheckout, guardPodCartCompletion, guardRecipientCodesAtCheckout, guardBlockedOffersAtCheckout],
     },
     {
       // "Fulfillment" filter on the admin and vendor order lists. Wildcard matchers

@@ -74,7 +74,7 @@ export const infoPages: Record<string, InfoPage> = {
   },
 
   delivery: {
-    title: "Delivery in Zimbabwe",
+    title: "Shipping and Delivery",
     intro: "Each vendor delivers their own items to your door.",
     sections: [
       {
@@ -100,24 +100,12 @@ export const infoPages: Record<string, InfoPage> = {
     ],
   },
 
+  // The Return Policy has its own layout: text in data/returnPolicy.ts.
+  // (Elsewhere: lines starting "- " are bullet points; "### " a sub-heading; **text** is bold.)
   returns: {
-    title: "Returns",
-    intro: siteConfig.returnsPolicy,
-    sections: [
-      {
-        heading: "How to return an item",
-        paragraphs: [
-          "Open the order under Account → Orders and contact the vendor who sold the item. They will arrange collection or drop-off and the refund.",
-          "Items must be unused and in their original packaging. Opened filament, resin and other consumables may not be returnable unless they are faulty.",
-        ],
-      },
-      {
-        heading: "Faulty or wrong items",
-        paragraphs: [
-          `If something arrives damaged, faulty or isn't what you ordered, contact the vendor as soon as possible with photos. If you can't resolve it with the vendor, contact the ${name} team and we'll help.`,
-        ],
-      },
-    ],
+    title: "Return Policy",
+    intro: `How returns, refunds and exchanges work on ${name}. Email ${siteConfig.returnsEmail} to request a return.`,
+    sections: [],
   },
 
   payment: {

@@ -66,7 +66,7 @@ export const CustomCarousel = ({
   return (
     <div className="embla relative w-full" data-testid="carousel">
       <div className="embla__viewport overflow-hidden rounded-xs w-full" ref={emblaRef}>
-        <div className="embla__container flex">{items.map((slide) => slide)}</div>
+        <div className="embla__container flex space-x-3 rounded-none">{items.map((slide) => slide)}</div>
       </div>
 
       {/* Desktop / tablet arrows */}

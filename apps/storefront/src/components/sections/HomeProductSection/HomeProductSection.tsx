@@ -15,8 +15,8 @@ export const HomeProductSection = async ({
   if (!home && !products.length) return null
 
   return (
-    <section className="py-8 w-full">
-      <h2 className="mb-6 heading-lg font-bold tracking-tight uppercase">
+    <section className="py-0 w-full">
+      <h2 className="mb-6 heading-md font-semibold tracking-tight">
         {heading}
       </h2>
       <HomeProductsCarousel

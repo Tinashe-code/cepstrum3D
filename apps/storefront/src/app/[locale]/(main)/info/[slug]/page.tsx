@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { AboutPage } from "@/components/sections/AboutPage/AboutPage"
+import { ReturnPolicyPage } from "@/components/sections/ReturnPolicyPage/ReturnPolicyPage"
 import { siteConfig } from "@/config/site"
 import { infoPages } from "@/data/infoPages"
 import { getDeliverySettings } from "@/lib/data/delivery"
@@ -24,6 +25,33 @@ export async function generateMetadata({
     ...(base ? { alternates: { canonical: `${base}/${region}/info/${slug}` } } : {}),
   }
 }
+
+/** Groups "- " lines into lists and "### " lines into sub-headings. */
+type Block = { kind: "p" | "sub"; text: string } | { kind: "list"; items: string[] }
+const blocks = (lines: string[]): Block[] => {
+  const out: Block[] = []
+  for (const line of lines) {
+    if (line.startsWith("- ")) {
+      const last = out[out.length - 1]
+      if (last?.kind === "list") last.items.push(line.slice(2))
+      else out.push({ kind: "list", items: [line.slice(2)] })
+    } else if (line.startsWith("### ")) out.push({ kind: "sub", text: line.slice(4) })
+    else out.push({ kind: "p", text: line })
+  }
+  return out
+}
+
+/** **bold** plus clickable links and emails. */
+const rich = (text: string) =>
+  text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    part.startsWith("**") && part.endsWith("**") ? (
+      <strong key={i} className="font-semibold">
+        {linkify(part.slice(2, -2))}
+      </strong>
+    ) : (
+      <span key={i}>{linkify(part)}</span>
+    )
+  )
 
 /** Turns web addresses and email addresses in page text into links. */
 const linkify = (text: string) =>
@@ -56,6 +84,7 @@ export default async function InfoPage({ params }: { params: Promise<{ slug: str
   const page = infoPages[slug]
   if (!page) notFound()
   if (slug === "about") return <AboutPage />
+  if (slug === "returns") return <ReturnPolicyPage />
 
   // "{FREE_DELIVERY}" → the live rule set in admin → Delivery
   const settings = await getDeliverySettings()
@@ -78,11 +107,23 @@ export default async function InfoPage({ params }: { params: Promise<{ slug: str
               className="w-full h-auto rounded-sm border mb-4"
             />
           )}
-          {s.paragraphs.map(fill).filter(Boolean).map((p, i) => (
-            <p key={i} className="text-md text-primary mb-3 leading-relaxed">
-              {linkify(p)}
-            </p>
-          ))}
+          {blocks(s.paragraphs.map(fill).filter(Boolean)).map((b, i) =>
+            b.kind === "list" ? (
+              <ul key={i} className="mb-4 list-disc space-y-1.5 pl-6 text-md text-primary leading-relaxed">
+                {b.items.map((it, j) => (
+                  <li key={j}>{rich(it)}</li>
+                ))}
+              </ul>
+            ) : b.kind === "sub" ? (
+              <h3 key={i} className="mt-5 mb-2 text-lg font-semibold text-primary">
+                {b.text}
+              </h3>
+            ) : (
+              <p key={i} className="text-md text-primary mb-3 leading-relaxed">
+                {rich(b.text)}
+              </p>
+            )
+          )}
           {!!s.partners?.length && (
             <div className="flex flex-wrap items-center gap-4 mt-4">
               {s.partners.map((partner) => (

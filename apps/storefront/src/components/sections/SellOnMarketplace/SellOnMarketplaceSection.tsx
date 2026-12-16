@@ -20,11 +20,11 @@ export const SellOnMarketplaceSection = () => {
   const vendorUrl = process.env.NEXT_PUBLIC_VENDOR_URL || "/"
 
   return (
-    <section className="bg-tertiary container text-tertiary" data-testid="sell-on-marketplace">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-px">
-        <div className="py-8 px-6 flex flex-col justify-between border border-secondary rounded-sm">
+    <section className="bg-tertiary text-tertiary my-8 rounded-3xl overflow-hidden" data-testid="sell-on-marketplace ">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-px overflow-hidden">
+        <div className="py-8 px-6 flex flex-col justify-between rounded-3xl overflow-hidden">
           <div className="mb-8">
-            <span className="text-sm inline-block px-4 py-1 border border-secondary rounded-sm mb-4">
+            <span className="text-sm inline-block px-4 py-1 rounded-3xl  mb-4">
               FOR VENDORS
             </span>
             <h2 className="display-sm uppercase">Sell on {siteConfig.name}</h2>

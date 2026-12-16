@@ -133,7 +133,7 @@ export default async function Home({
             "@type": "Organization",
             name: siteName,
             url: `${baseUrl}/${locale}`,
-            logo: `${baseUrl}/icon.svg`,
+            logo: `${baseUrl}/cepstrum3d-logo.png`,
             description: siteConfig.description,
             areaServed: { "@type": "Country", name: "Zimbabwe" },
             parentOrganization: { "@type": "Organization", name: siteConfig.owner },
@@ -162,14 +162,18 @@ export default async function Home({
           secondary: slide.secondary && withVendorUrl(slide.secondary),
         }))}
       />
-      <div className="px-4 lg:px-8 w-full">
-        <HomeCategories heading="SHOP BY CATEGORY" />
+      <div className="container px-4 lg:px-8 w-full">
+        <HomeCategories heading="Shop By Category" />
       </div>
-      <div className="px-4 lg:px-8 w-full">
-        <HomeProductSection heading="new in the shop" locale={locale} home />
+      <div className="container px-4 lg:px-8 w-full">
+        <HomeProductSection heading="New in The Shop" locale={locale} home />
       </div>
-      <HomePopularBrandsSection />
-      <SellOnMarketplaceSection />
+      <div  className="container px-4 lg:px-8 w-full" >
+  <HomePopularBrandsSection/>
+  <SellOnMarketplaceSection />
+      </div>
+    
+      
     </main>
   )
 }
