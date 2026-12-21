@@ -7,8 +7,8 @@ export const ProductPageDetails = ({ details }: { details: string }) => {
   if (!details) return null
 
   return (
-    <Card className="px-4" data-testid="product-details-section">
-      <h4 className="label-lg uppercase mb-3">Description</h4>
+    <Card className="px-4 rounded-none mb-4" data-testid="product-details-section">
+      <h4 className="label-lg  mb-3">Description</h4>
       <ShowMore collapsedHeight={170} data-testid="product-details-show-more">
         {isRichText(details) ? (
           <div

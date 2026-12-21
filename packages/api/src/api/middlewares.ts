@@ -22,7 +22,6 @@ import { refreshDeliveryOverrides } from "../lib/delivery/overrides";
 import { mergeIntoPendingProductChange } from "../lib/listings/merge-product-changes";
 import { matchAttributeFilters } from "../lib/catalog/attribute-filter";
 import { quantityPricesAfterCartChange, quantityPricesBeforeCheckout } from "../lib/sales/quantity-prices";
-// import { quantityPricesAfterCartChange, quantityPricesBeforeCheckout } from "../lib/sales/quantity-prices";
 import {
   emailAdminsOnNewProduct,
   emailVendorOnProductDecision,
@@ -135,9 +134,6 @@ export default defineMiddlewares({
     // Quantity price ranges ("4 and above: $9 each"): re-price the cart after every item change.
     { method: ["POST"], matcher: "/store/carts/:id/line-items", middlewares: [quantityPricesAfterCartChange] },
     { method: ["POST"], matcher: "/store/carts/:id/line-items/:line_id", middlewares: [quantityPricesAfterCartChange] },
-    // Quantity price ranges ("4 and above: $9 each"): re-price the cart after every item change.
-    { method: ["POST"], matcher: "/store/carts/:id/line-items", middlewares: [quantityPricesAfterCartChange] },
-    { method: ["POST"], matcher: "/store/carts/:id/line-items/:line_id", middlewares: [quantityPricesAfterCartChange] },
     { method: ["POST"], matcher: "/admin/products/:id/confirm", middlewares: [emailVendorOnProductDecision("approved")] },
     { method: ["POST"], matcher: "/admin/products/:id/reject", middlewares: [emailVendorOnProductDecision("rejected")] },
     {
@@ -171,7 +167,7 @@ export default defineMiddlewares({
     {
       method: ["POST"],
       matcher: "/store/carts/:id/complete",
-      middlewares: [quantityPricesBeforeCheckout, guardPodCartCompletion, guardRecipientCodesAtCheckout, guardBlockedOffersAtCheckout],
+      middlewares: [authenticate("customer", ["session", "bearer"]), requireAccountAndPhone, quantityPricesBeforeCheckout, guardPodCartCompletion, guardRecipientCodesAtCheckout, guardBlockedOffersAtCheckout],
     },
     {
       // "Fulfillment" filter on the admin and vendor order lists. Wildcard matchers

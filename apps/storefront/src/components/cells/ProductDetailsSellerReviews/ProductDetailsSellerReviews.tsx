@@ -8,9 +8,9 @@ export const ProductDetailsSellerReviews = ({
   reviews: SingleProductReview[];
 }) => {
   return (
-    <div className='p-4 border rounded-sm' data-testid="product-seller-reviews-section">
+    <div className='p-4 border rounded-none mb-4' data-testid="product-seller-reviews-section">
       <div className='flex justify-between items-center mb-5'>
-        <h4 className='uppercase heading-sm'>
+        <h4 className='heading-sm'>
           Seller reviews
         </h4>
         <Button

@@ -90,10 +90,10 @@ export const ProductReviewsClient = ({
   return (
     <section
       id="reviews"
-      className="my-8 scroll-mt-24 rounded-sm border p-5"
+      className="my-8 scroll-mt-24 rounded-none border p-5"
       data-testid="product-reviews"
     >
-      <h2 className="heading-md mb-4 uppercase text-primary">Ratings &amp; reviews</h2>
+      <h2 className="heading-md mb-4 text-primary">Ratings &amp; reviews</h2>
 
       <div className="grid gap-6 md:grid-cols-[260px_1fr]">
         {/* Summary */}

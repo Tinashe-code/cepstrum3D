@@ -19,7 +19,7 @@ export const ProductDetailsShipping = ({
 
   return (
     <ProductPageAccordion heading="Delivery & Returns" defaultOpen>
-      <div className="product-details" data-testid="product-delivery-returns">
+      <div className="product-details rounded-none" data-testid="product-delivery-returns">
         <ul>
           {rule && (
             <li>

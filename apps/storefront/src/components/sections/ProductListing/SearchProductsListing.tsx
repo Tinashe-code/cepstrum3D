@@ -11,13 +11,16 @@ import {
   ProductListingNoResultsView,
   ProductListingProductsView,
 } from "@/components/molecules"
-import { useSearchParams } from "next/navigation"
+import { useParams, useSearchParams } from "next/navigation"
 import { PRODUCT_LIMIT } from "@/const"
 import { ProductListingSkeleton } from "@/components/organisms/ProductListingSkeleton/ProductListingSkeleton"
 import { useEffect, useMemo, useState } from "react"
 import {
+  categoryIdsForHandle,
+  getCategoryRefinements,
   getSearchFacets,
   searchProducts,
+  type CategoryRefinement,
   type SearchFacets,
 } from "@/lib/data/products"
 import type { SortOptions } from "@/types/product"
@@ -31,6 +34,7 @@ const RESERVED_PARAMS = new Set([
   "sortBy",
   "min_price",
   "max_price",
+  "category",
 ])
 
 export const SearchProductsListing = ({
@@ -55,6 +59,11 @@ export const SearchProductsListing = ({
   const query = searchParams.get("query") || ""
   const page = +(searchParams.get("page") || 1)
   const sortBy = (searchParams.get("sortBy") as SortOptions | null) || undefined
+  // "Refine by Category" on pages that aren't a category page (All Products, brands, sellers, search).
+  const categoryParam = searchParams.get("category") || ""
+  // On a category page, its own handle; sub-category links open those pages.
+  const { category: pageCategory } = useParams<{ category?: string }>()
+  const [refinement, setRefinement] = useState<CategoryRefinement | null>(null)
 
   // One seed per visit: every page of the listing uses the same random order.
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31))
@@ -87,15 +96,31 @@ export const SearchProductsListing = ({
   )
 
   useEffect(() => {
+    if (!locale) return
+    getCategoryRefinements({
+      countryCode: locale,
+      scopeHandle: categoryParam || pageCategory || undefined,
+      collection_id,
+      seller_id,
+      query: query || undefined,
+      attributes,
+    })
+      .then(setRefinement)
+      .catch(() => setRefinement(null))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale, categoryParam, pageCategory, collection_id, seller_id, query, attributesKey])
+
+  useEffect(() => {
     async function fetchProducts() {
       if (!locale) return
 
       try {
         setIsLoading(true)
+        const refinedIds = categoryParam ? await categoryIdsForHandle(categoryParam) : undefined
         const result = await searchProducts({
           query: query || undefined,
           countryCode: locale,
-          category_id,
+          category_id: refinedIds ?? category_id,
           collection_id,
           seller_id,
           attributes,
@@ -117,7 +142,7 @@ export const SearchProductsListing = ({
 
     fetchProducts()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locale, categoryKey, collection_id, seller_id, query, page, sortBy, attributesKey, shuffle, seed])
+  }, [locale, categoryKey, categoryParam, collection_id, seller_id, query, page, sortBy, attributesKey, shuffle, seed])
 
   if (isLoading && products.length === 0) return <ProductListingSkeleton />
 
@@ -133,7 +158,11 @@ export const SearchProductsListing = ({
       </div>
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <aside className="md:col-span-1">
-          <ProductSearchSidebar facets={facets} />
+          <ProductSearchSidebar
+            facets={facets}
+            refinement={refinement}
+            onCategoryPage={Boolean(pageCategory)}
+          />
         </aside>
         <div className="md:col-span-3 w-full flex flex-col">
           {isLoading && <ProductListingLoadingView />}

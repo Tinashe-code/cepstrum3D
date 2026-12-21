@@ -204,6 +204,98 @@ export const getProductByHandle = async (handle: string, regionId: string) => {
  * Price sorts are applied client-side because `/store/products` can only order
  * by product columns.
  */
+type CategoryNode = { id: string; handle: string; name: string; rank?: number | null; parent_category_id: string | null };
+
+/** Every category, flat (cached 5 minutes). */
+const allCategoriesFlat = async (): Promise<CategoryNode[]> =>
+  (sdk.store.productCategories.query({
+    fields: 'id,handle,name,rank,parent_category_id',
+    limit: 500,
+    fetchOptions: { next: { revalidate: 300 } },
+  } as never) as unknown as Promise<{ product_categories: CategoryNode[] }>)
+    .then((r) => r.product_categories)
+    .catch(() => []);
+
+const subtreeIds = (all: CategoryNode[], id: string): string[] => {
+  const out = [id];
+  for (const c of all) if (c.parent_category_id === id) out.push(...subtreeIds(all, c.id));
+  return out;
+};
+
+/** A category handle → its id plus every sub-category id (products are filed in the deepest one). */
+export const categoryIdsForHandle = async (handle: string): Promise<string[] | undefined> => {
+  const all = await allCategoriesFlat();
+  const cat = all.find((c) => c.handle === handle);
+  return cat ? subtreeIds(all, cat.id) : undefined;
+};
+
+export type CategoryRefinement = {
+  current: { handle: string; name: string } | null;
+  options: { handle: string; name: string; count: number }[];
+};
+
+/**
+ * "Refine by Category" list: the sub-categories of `scopeHandle` (or the main
+ * categories when there is none), each with how many products match the other
+ * filters on the page. Categories with no matching products are left out.
+ */
+export const getCategoryRefinements = async ({
+  countryCode,
+  scopeHandle,
+  collection_id,
+  seller_id,
+  query,
+  attributes,
+}: {
+  countryCode: string;
+  scopeHandle?: string;
+  collection_id?: string | string[];
+  seller_id?: string | string[];
+  query?: string;
+  attributes?: Record<string, string | string[]>;
+}): Promise<CategoryRefinement> => {
+  const all = await allCategoriesFlat();
+  const region = await getRegion(countryCode);
+  if (!all.length || !region?.id) return { current: null, options: [] };
+
+  const byRank = (a: CategoryNode, b: CategoryNode) => (a.rank ?? 0) - (b.rank ?? 0);
+  const childrenOf = (id: string | null) => all.filter((c) => c.parent_category_id === id).sort(byRank);
+
+  const current = scopeHandle ? all.find((c) => c.handle === scopeHandle) ?? null : null;
+  let candidates: CategoryNode[];
+  if (current) {
+    candidates = childrenOf(current.id);
+  } else {
+    // Main categories: children of the top level, or the top level itself if it is flat.
+    const roots = childrenOf(null);
+    const mains = roots.flatMap((r) => childrenOf(r.id));
+    candidates = mains.length ? mains : roots;
+  }
+
+  const hasAttributeFilters = attributes && Object.keys(attributes).length > 0;
+  const counted = await Promise.all(
+    candidates.map(async (c) => {
+      const { count } = await (sdk.store.products.query({
+        q: query || undefined,
+        region_id: region.id,
+        category_id: subtreeIds(all, c.id),
+        collection_id,
+        seller_id,
+        attributes: hasAttributeFilters ? attributes : undefined,
+        limit: 1,
+        fields: 'id',
+        fetchOptions: { next: { revalidate: 120 } },
+      } as never) as unknown as Promise<{ count: number }>).catch(() => ({ count: 0 }));
+      return { handle: c.handle, name: c.name, count };
+    })
+  );
+
+  return {
+    current: current ? { handle: current.handle, name: current.name } : null,
+    options: counted.filter((o) => o.count > 0).sort((a, b) => b.count - a.count),
+  };
+};
+
 export const searchProducts = async ({
   query,
   countryCode,
