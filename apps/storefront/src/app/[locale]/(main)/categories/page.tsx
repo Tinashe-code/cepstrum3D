@@ -79,6 +79,7 @@ async function AllCategories({
       path: "/",
       label: "All Products",
     },
+ 
   ]
 
   const headersList = await headers()
@@ -134,7 +135,7 @@ async function AllCategories({
         <Breadcrumbs items={breadcrumbsItems} />
       </div>
 
-      <h1 className="heading-xl uppercase">All Products</h1>
+      <h1 className="heading-md font-extrabold ">All Products</h1>
 
       <Suspense fallback={<div data-testid="all-categories-page-loading"><ProductListingSkeleton /></div>}>
         {bot ? (
