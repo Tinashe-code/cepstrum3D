@@ -46,12 +46,15 @@ function imageNamedFor(images: Img[] | null | undefined, colour?: string | null)
       return (u.split("?")[0].split("/").pop() ?? "").toLowerCase();
     }
   };
-  const hit = (images ?? []).find((i) => {
+  // Several files can contain the name ("blue" is in "light-blue.jpg" too): take
+  // the shortest file name, which is the plain colour, not "Light Blue" or "Sky Blue".
+  const hits = (images ?? []).filter((i) => {
     if (!i?.url) return false;
     const f = file(i.url);
     return f.includes(c.replace(/\s+/g, "-")) || f.includes(c.replace(/\s+/g, "_")) || (words.length > 0 && words.every((w) => f.includes(w)));
   });
-  return hit?.url ?? null;
+  hits.sort((a, b) => file(a!.url!).length - file(b!.url!).length);
+  return hits[0]?.url ?? null;
 }
 
 export function variantPicture(v: Variant, p: Product) {

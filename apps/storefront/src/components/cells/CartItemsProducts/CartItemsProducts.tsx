@@ -37,6 +37,20 @@ const useCartStock = (items: HttpTypes.StoreCartLineItem[], enabled: boolean) =>
   return stock;
 };
 
+/** "Colour: Light Blue" etc. from the chosen variant (option names come with the cart). */
+const variantDetails = (item: HttpTypes.StoreCartLineItem) => {
+  const opts = ((item.variant as { options?: { value?: string; option?: { title?: string } | null }[] } | null)?.options ?? [])
+    .filter((o) => o?.value && o.option?.title)
+    .map((o) => ({ label: String(o.option!.title), value: String(o.value) }));
+  if (opts.length) return opts;
+  const fromLine = Object.entries((item as { variant_option_values?: Record<string, unknown> }).variant_option_values ?? {}).map(
+    ([label, value]) => ({ label, value: String(value) })
+  );
+  if (fromLine.length) return fromLine;
+  const t = item.variant_title;
+  return t && !/^default/i.test(t) ? [{ label: 'Variant', value: t }] : [];
+};
+
 export const CartItemsProducts = ({
   products,
   currency_code,
@@ -52,99 +66,134 @@ export const CartItemsProducts = ({
   const stock = useCartStock(validProducts, change_quantity);
 
   return (
-    <div>
+    <div className="flex flex-col gap-3">
       {validProducts.map((product, index) => {
-        const options = Object.entries(product.variant_option_values ?? {});
         // Items added optimistically (before the server responds) have no id yet.
         const itemKey =
           product.id ??
           `${product.variant_id ?? 'item'}-${(product.metadata as { offer_id?: string } | null)?.offer_id ?? ''}-${index}`;
+        const money = (n: number) => convertToLocale({ amount: n, currency_code });
+        const total = money(product.subtotal ?? 0);
+        const href = `/products/${product.product_handle}`;
+        const details = variantDetails(product);
+        const left = change_quantity ? stock[offerIdOf(product)] : undefined;
 
-        const total = convertToLocale({
-          amount: product.subtotal ?? 0,
-          currency_code
-        });
+        // Price worked out by the server: quantity ranges ("4+: $9 each") and/or a limited sale.
+        const m = (product.metadata ?? {}) as { quantity_price?: number; regular_unit_price?: number; sale_units?: number; sale_price?: number };
+        const each = Number(m.quantity_price) || 0;
+        const saleUnits = Number(m.sale_units) || 0;
+        const rest = product.quantity - saleUnits;
+        const saved = ((Number(m.regular_unit_price) || 0) - (saleUnits ? Number(m.sale_price) : each)) * product.quantity;
+        const unitPrice = product.quantity > 0 ? (product.subtotal ?? 0) / product.quantity : 0;
 
         return (
-          <div
+          <article
             key={itemKey}
             data-testid={`cart-item-${itemKey}`}
-            className="flex gap-2 rounded-sm border p-1"
+            className="rounded-md border bg-white"
           >
-            <LocalizedClientLink href={`/products/${product.product_handle}`}>
-              <div className="w-[100px] h-[132px] flex items-center justify-center" data-testid="cart-item-image">
-                {product.thumbnail ? (
-                  <Image
-                    src={decodeURIComponent(product.thumbnail)}
-                    alt="Product thumbnail"
-                    width={100}
-                    height={132}
-                    className="h-[132px] w-[100px] rounded-xs object-contain"
-                  />
-                ) : (
-                  <Image
-                    src={'/images/placeholder.svg'}
-                    alt="Product thumbnail"
-                    width={50}
-                    height={66}
-                    className="h-[66px] w-[50px] rounded-xs object-contain opacity-30"
-                  />
+            <div className="flex gap-4 p-4">
+              <LocalizedClientLink href={href} className="shrink-0">
+                <div
+                  className="flex h-20 w-20 items-center justify-center sm:h-28 sm:w-28"
+                  data-testid="cart-item-image"
+                >
+                  {product.thumbnail ? (
+                    <Image
+                      src={decodeURIComponent(product.thumbnail)}
+                      alt={`${product.product_title}${details.length ? ` – ${details.map((d) => d.value).join(', ')}` : ''}`}
+                      width={112}
+                      height={112}
+                      className="h-full w-full object-contain"
+                    />
+                  ) : (
+                    <Image
+                      src={'/images/placeholder.svg'}
+                      alt=""
+                      width={48}
+                      height={48}
+                      className="h-12 w-12 object-contain opacity-30"
+                    />
+                  )}
+                </div>
+              </LocalizedClientLink>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-4">
+                  <LocalizedClientLink href={href} className="min-w-0">
+                    <h3
+                      className="line-clamp-2 text-[15px] leading-snug text-neutral-900 hover:underline sm:text-base"
+                      data-testid="cart-item-title"
+                    >
+                      {product.product_title}
+                    </h3>
+                  </LocalizedClientLink>
+                  <div className="shrink-0 text-right">
+                    <p className="text-[18px] font-bold leading-tight text-neutral-900" data-testid="cart-item-price">
+                      {total}
+                    </p>
+                    {product.quantity > 1 && (
+                      <p className="text-[13px] text-neutral-500">{money(unitPrice)} each</p>
+                    )}
+                  </div>
+                </div>
+
+                <dl className="mt-1.5 flex flex-col gap-0.5 text-sm" data-testid="cart-item-details">
+                  {details.map((d) => (
+                    <div key={d.label} className="flex gap-1">
+                      <dt className="font-semibold text-neutral-800">{d.label}:</dt>
+                      <dd className="text-neutral-700">{d.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+
+                {left !== undefined && (
+                  <p
+                    className={`mt-2 text-sm font-semibold ${
+                      left <= 0 ? 'text-red-600' : left <= 5 ? 'text-amber-700' : 'text-[#15803d]'
+                    }`}
+                    data-testid="cart-item-stock"
+                  >
+                    {left <= 0 ? 'Out of stock' : left <= 5 ? `Only ${left} left in stock` : 'In stock'}
+                  </p>
+                )}
+
+                {saleUnits > 0 && rest > 0 ? (
+                  <p className="mt-2 inline-flex rounded-sm bg-[#eef6fc] px-2 py-1 text-[13px] font-medium text-[#0b79bf]" data-testid="cart-item-quantity-price">
+                    {saleUnits} at the sale price {money(Number(m.sale_price))} · {rest} at {money(each)}
+                    {saleUnits === 1 ? ' (only 1 left on sale)' : ` (only ${saleUnits} left on sale)`}
+                  </p>
+                ) : each && saved > 0.004 ? (
+                  <p className="mt-2 inline-flex rounded-sm bg-[#eef6fc] px-2 py-1 text-[13px] font-medium text-[#0b79bf]" data-testid="cart-item-quantity-price">
+                    {money(saleUnits ? Number(m.sale_price) : each)} each · you save {money(saved)}
+                  </p>
+                ) : null}
+
+                {!change_quantity && (
+                  <p className="mt-2 text-sm text-neutral-700">
+                    Quantity: <span className="font-semibold text-neutral-900">{product.quantity}</span>
+                  </p>
                 )}
               </div>
-            </LocalizedClientLink>
+            </div>
 
-            <div className="w-full p-2">
-              <div className="flex justify-between lg:mb-4">
-                <LocalizedClientLink href={`/products/${product.product_handle}`}>
-                  <div className="mb-4 w-[100px] md:w-[200px] lg:mb-0 lg:w-[280px]">
-                    <h3 className="heading-xs truncate uppercase" data-testid="cart-item-title">
-                      {product.product_title}
-                      {product.subtitle && ` - ${product.subtitle}`}
-                    </h3>
-                  </div>
-                </LocalizedClientLink>
+            {(change_quantity || delete_item) && (
+              <div className="flex items-center justify-end gap-3 border-t border-dashed px-4 py-3">
                 {delete_item && (
-                  <div className="lg:flex">
+                  <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-md border">
                     <DeleteCartItemButton id={product.id} />
                   </div>
                 )}
+                {change_quantity && (
+                  <UpdateCartItemButton
+                    quantity={product.quantity}
+                    lineItemId={product.id}
+                    stock={left}
+                  />
+                )}
               </div>
-              <div className="lg:flex justify-between -mt-4 lg:mt-0">
-                <div className="label-md text-secondary" data-testid="cart-item-details">
-                  {options.map(([title, value]) => (
-                    <p key={title}>
-                      {title}: <span className="text-primary">{String(value)}</span>
-                    </p>
-                  ))}
-                  {change_quantity ? (
-                    <UpdateCartItemButton
-                      quantity={product.quantity}
-                      lineItemId={product.id}
-                      stock={stock[offerIdOf(product)]}
-                    />
-                  ) : (
-                    <p>
-                      Quantity: <span className="text-primary">{product.quantity}</span>
-                    </p>
-                  )}
-                </div>
-                <div className="mt-4 flex items-center gap-2 lg:mt-0 lg:block lg:text-right">
-                  <p className="label-lg" data-testid="cart-item-price">{total}</p>
-                  {(() => {
-                    // Quantity price applied by the server ("4+: $9 each").
-                    const m = (product.metadata ?? {}) as { quantity_price?: number; regular_unit_price?: number };
-                    const each = Number(m.quantity_price) || 0;
-                    const saved = ((Number(m.regular_unit_price) || 0) - each) * product.quantity;
-                    return each && saved > 0.004 ? (
-                      <p className="text-[13px] font-bold text-[#15803d]" data-testid="cart-item-quantity-price">
-                        {convertToLocale({ amount: each, currency_code })} each · you save {convertToLocale({ amount: saved, currency_code })}
-                      </p>
-                    ) : null;
-                  })()}
-                </div>
-              </div>
-            </div>
-          </div>
+            )}
+          </article>
         );
       })}
     </div>

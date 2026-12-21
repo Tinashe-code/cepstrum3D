@@ -71,12 +71,16 @@ export const ProductDetailsHeader = ({
       }
     : allSearchParams
 
+  // Exact match on every option: "Light Blue" must not match the "Blue" variant
+  // (a "contains" check did, and added the wrong colour to the cart).
+  const sameValue = (chosen: unknown, value: string) =>
+    (Array.isArray(chosen) ? chosen : [chosen]).some(
+      (c) => String(c ?? "").trim().toLowerCase() === String(value ?? "").trim().toLowerCase()
+    )
   const variantId =
     product.variants?.find(({ options }: { options: any }) =>
       options?.every((option: any) =>
-        selectedVariant[option.option?.title.toLowerCase() || ""]?.includes(
-          option.value
-        )
+        sameValue(selectedVariant[option.option?.title.toLowerCase() || ""], option.value)
       )
     )?.id || ""
 

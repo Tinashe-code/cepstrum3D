@@ -11,11 +11,11 @@ export const CartItemsHeader = ({
 }) => {
   return (
     <LocalizedClientLink href={`/sellers/${seller.handle}`}>
-      <div className="border rounded-sm p-4 flex gap-4 items-center">
+      <div className="mb-3 flex items-center gap-4 rounded-md border bg-white p-4">
         <SellerAvatar photo={seller.photo} size={32} alt={seller.name} />
 
         <div className="lg:flex gap-2">
-          <p className="uppercase heading-xs">{seller.name}</p>
+          <p className="text-[15px] text-neutral-600">Sold by <span className="font-semibold text-neutral-900">{seller.name}</span></p>
           {seller.id !== "fleek" && (
             <div className="flex items-center gap-2">
               <Divider square />

@@ -21,7 +21,7 @@ import {
 import { getRegion } from './regions';
 
 const FULL_CART_FIELDS =
-  '*items,*region, *items.product, *items.variant, *items.variant.options,' +
+  '*items,*region, *items.product, *items.variant, *items.variant.options, *items.variant.options.option,' +
   '*items.thumbnail, *items.metadata, +items.total, *promotions, +shipping_methods.name, *items.offer, *items.offer.seller';
 
 /** Just enough to add an item (region + which offers are already in the cart). ~4 DB queries instead of ~16. */
