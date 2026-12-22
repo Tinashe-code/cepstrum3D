@@ -28,6 +28,12 @@ export const siteConfig = {
   returnsPolicy:
     "To request a return, refund or exchange, email returns.cepstrum3d@cepstrumtechnologies.com. See our Return Policy for details.",
 
+  /**
+   * Return window in days, told to Google in the product data
+   * (hasMerchantReturnPolicy). Keep it in line with the Return Policy page.
+   */
+  returnWindowDays: 7,
+
   /** Returns team (Return Policy page, footer). */
   returnsEmail: "returns.cepstrum3d@cepstrumtechnologies.com",
 

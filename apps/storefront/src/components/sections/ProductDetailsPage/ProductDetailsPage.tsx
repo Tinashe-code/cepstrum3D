@@ -6,6 +6,7 @@ import { HomeProductSection } from "../HomeProductSection/HomeProductSection"
 import { ProductReviews } from "../ProductReviews/ProductReviews"
 import NotFound from "@/app/not-found"
 import { buildProductJsonLd } from "@/lib/helpers/product-jsonld"
+import { getProductReviews } from "@/lib/data/reviews"
 
 export const ProductDetailsPage = async ({
   handle,
@@ -31,7 +32,13 @@ export const ProductDetailsPage = async ({
   ])
 
   const base = (process.env.NEXT_PUBLIC_BASE_URL || "").replace(/\/$/, "")
-  const jsonLd = buildProductJsonLd(prod, `${base}/${locale}/products/${prod.handle}`, offers as StoreOffer[])
+  const productReviews = await getProductReviews(prod.id, { limit: 5 }).catch(() => null)
+  const jsonLd = buildProductJsonLd(
+    prod,
+    `${base}/${locale}/products/${prod.handle}`,
+    offers as StoreOffer[],
+    productReviews
+  )
 
   return (
     <>
