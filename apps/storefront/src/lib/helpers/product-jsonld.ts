@@ -51,6 +51,11 @@ const RETURNS = {
   applicableCountry: "ZW",
   returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
   merchantReturnDays: siteConfig.returnWindowDays,
+  // Returns start by email; the vendor arranges collection or drop-off by courier.
+  returnMethod: "https://schema.org/ReturnByMail",
+  // Change-of-mind returns (Section 53 cancellations): customer may pay the return cost.
+  // Faulty goods are still returned at the supplier's expense (Return Policy, section 4).
+  returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
   ...(process.env.NEXT_PUBLIC_BASE_URL
     ? { url: `${process.env.NEXT_PUBLIC_BASE_URL.replace(/\/$/, "")}/zw/info/returns` }
     : {}),
