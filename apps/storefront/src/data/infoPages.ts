@@ -73,35 +73,13 @@ export const infoPages: Record<string, InfoPage> = {
     ],
   },
 
+  // The Shipping and Delivery page has its own layout: text in data/shippingDelivery.ts.
   delivery: {
     title: "Shipping and Delivery",
-    intro: "Each vendor delivers their own items to your door.",
-    sections: [
-      {
-        heading: "Price",
-        paragraphs: [
-          "Delivery is priced by road distance from the vendor to your address, and shown at checkout before you pay anything. If your cart has items from two vendors, there are two deliveries, each priced separately.",
-          "{FREE_DELIVERY}",
-          "Some products deliver free in certain towns; this is shown on the product page.",
-        ],
-      },
-      {
-        heading: "Your address",
-        paragraphs: [
-          "Start typing your street at checkout and pick it from the list. If your exact address isn't listed, choose the closest shop, school or landmark and add directions, or use “Use my location” so the vendor can find you.",
-        ],
-      },
-      {
-        heading: "Tracking",
-        paragraphs: [
-          "You'll get an email when the vendor packs, ships and delivers your order. You can also check it any time under Account → Orders.",
-        ],
-      },
-    ],
+    intro: `How delivery, collection and tracking work on ${name}: same-day delivery in Harare, 1–4 days to other towns, pickup, fees and missed deliveries.`,
+    sections: [],
   },
 
-  // The Return Policy has its own layout: text in data/returnPolicy.ts.
-  // (Elsewhere: lines starting "- " are bullet points; "### " a sub-heading; **text** is bold.)
   returns: {
     title: "Return Policy",
     intro: `How returns, refunds and exchanges work on ${name}. Email ${siteConfig.returnsEmail} to request a return.`,

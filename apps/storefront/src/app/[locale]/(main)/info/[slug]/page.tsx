@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 
 import { AboutPage } from "@/components/sections/AboutPage/AboutPage"
 import { ReturnPolicyPage } from "@/components/sections/ReturnPolicyPage/ReturnPolicyPage"
+import { ShippingDeliveryPage } from "@/components/sections/ShippingDeliveryPage/ShippingDeliveryPage"
 import { siteConfig } from "@/config/site"
 import { infoPages } from "@/data/infoPages"
 import { getDeliverySettings } from "@/lib/data/delivery"
@@ -88,6 +89,7 @@ export default async function InfoPage({ params }: { params: Promise<{ slug: str
 
   // "{FREE_DELIVERY}" → the live rule set in admin → Delivery
   const settings = await getDeliverySettings()
+  if (slug === "delivery") return <ShippingDeliveryPage settings={settings} />
   const free = settings?.free_order_label ? `${settings.free_order_label}.` : ""
   const fill = (t: string) => t.replace("{FREE_DELIVERY}", free).trim()
 
